@@ -146,6 +146,7 @@ export function createMockNationalV2(shouldFail: (attempt: number) => boolean = 
     const realEnterprises: RealItem[] = [], proxyItems: ProxyItem[] = [], fillable: Fillable[] = [], noRealSource: NoSource[] = []
     const candidates: Fillable[] = [], blocked: NoSource[] = []
     const reasons = { SUBMITTED_CITY: 'pendingCityCount', SUBMITTED_PROVINCE: 'pendingProvinceCount', RETURNED_CITY: 'returnedCityCount', RETURNED_PROVINCE: 'returnedProvinceCount' } as const
+    let hasUnapprovedRealReport = false
     for (const filing of filings.records.values()) {
       const orgId = filing.orgId
       if (!eligibleInMock(orgId, item)) continue
@@ -159,7 +160,10 @@ export function createMockNationalV2(shouldFail: (attempt: number) => boolean = 
           const r = effectiveRow(report, orgId, identity.enterpriseName)
           realEnterprises.push({ ...identity, reportId: r.reportId, baselineEmploymentCount: r.baselineEmploymentCount,
             periodEmploymentCount: r.periodEmploymentCount, netChange: r.netChange })
-        } else if (report.status && Object.hasOwn(reasons, report.status)) counts[reasons[report.status as keyof typeof reasons]]++
+        } else {
+          hasUnapprovedRealReport = true
+          if (report.status && Object.hasOwn(reasons, report.status)) counts[reasons[report.status as keyof typeof reasons]]++
+        }
         continue
       }
       const source = previousReal(orgId, item.startAt)
@@ -189,6 +193,7 @@ export function createMockNationalV2(shouldFail: (attempt: number) => boolean = 
     for (const [key, message] of [['PENDING_CITY', '仍有待市审报表'], ['PENDING_PROVINCE', '仍有待省审报表'], ['RETURNED_CITY', '仍有市级退回待重报'], ['RETURNED_PROVINCE', '仍有省级退回待重报']] as const) {
       if (counts[reasons[key === 'PENDING_CITY' ? 'SUBMITTED_CITY' : key === 'PENDING_PROVINCE' ? 'SUBMITTED_PROVINCE' : key]]) blockers.push({ code: key, message })
     }
+    if (hasUnapprovedRealReport) blockers.push({ code: 'UNAPPROVED_REAL_REPORT', message: '仍有已提交的真实报表未完成省级审核' })
     if (!counts.eligibleCount) blockers.push({ code: 'NO_ELIGIBLE_ENTERPRISE', message: '本期暂无应报企业' })
     if (counts.missingCount) blockers.push({ code: 'UNCOVERED_ENTERPRISE', message: '仍有应报企业未覆盖' })
     if (counts.noSourceCount) blockers.push({ code: 'NO_REAL_SOURCE', message: '有企业没有可用历史真实报表' })
@@ -199,8 +204,10 @@ export function createMockNationalV2(shouldFail: (attempt: number) => boolean = 
   }
   const queue = (detail: BatchDetailV2): QueueResult => ({ batchId: detail.batchId, status: 'QUEUED', mode: 'MOCK_QUEUE', payloadFormat: 'XML',
     enterpriseCount: detail.enterpriseCount, realCount: detail.realCount, proxyCount: detail.proxyCount, detailPath: '/province/national/batches/' + detail.batchId })
-  function checkVersion(code: string, version: number) {
-    if (preparing.has(code) || batches.has(idFor(code))) fail(409, '本期正在冻结或已冻结', { reasonCode: 'BATCH_EXISTS' })
+  function checkProxyMutation(code: string, version: number, existingBatch: ReadinessV2['existingBatch']) {
+    if (existingBatch || preparing.has(code) || batches.has(idFor(code))) {
+      fail(409, '本期正在冻结或已冻结', { reasonCode: 'BATCH_FROZEN', existingBatchId: existingBatch?.batchId })
+    }
     if ((mockV2Proxies.get(code)?.version ?? 0) !== version) fail(409, '代填集合版本已变化，请刷新', { reasonCode: 'VERSION_CONFLICT' })
   }
   function requireCurrentSources(data: ReadinessV2, candidates: Fillable[]) {
@@ -220,7 +227,7 @@ export function createMockNationalV2(shouldFail: (attempt: number) => boolean = 
     async readiness(code, token) { return ok((await buildReadiness(code, token)).readiness) },
     async generate(code, version, token) {
       const { readiness, candidates, blocked } = await buildReadiness(code, token)
-      checkVersion(code, version)
+      checkProxyMutation(code, version, readiness.existingBatch)
       if (readiness.blockers.some(item => !['UNCOVERED_ENTERPRISE', 'NO_REAL_SOURCE'].includes(item.code))) {
         fail(409, '当前期次不满足代填门槛', { reasonCode: 'NOT_READY', blockers: readiness.blockers })
       }
@@ -237,8 +244,7 @@ export function createMockNationalV2(shouldFail: (attempt: number) => boolean = 
     },
     async revoke(code, version, token) {
       const { readiness } = await buildReadiness(code, token)
-      checkVersion(code, version)
-      if (readiness.existingBatch) fail(409, '批次已冻结', { reasonCode: 'BATCH_EXISTS' })
+      checkProxyMutation(code, version, readiness.existingBatch)
       const removedCount = mockV2Proxies.get(code)?.items.length ?? 0
       mockV2Proxies.set(code, { version: version + 1, items: [] })
       return ok({ periodCode: code, proxyVersion: version + 1, removedCount })

@@ -39,7 +39,10 @@ export interface RealItem extends EnterpriseIdentity { reportId: string; baselin
 export interface NationalTotals extends NationalSummary { realCount: number; proxyCount: number }
 export type BatchStatusV2 = 'QUEUED' | 'SENDING' | 'ASSEMBLING' | 'MOCK_ACCEPTED' | 'SEND_FAILED'
 export type PayloadFormat = 'JSON' | 'XML'
-export interface Blocker { code: string; message: string }
+export type BlockerCode = 'LEGACY_PERIOD' | 'WINDOW_NOT_CLOSED' | 'PENDING_CITY'
+  | 'PENDING_PROVINCE' | 'RETURNED_CITY' | 'RETURNED_PROVINCE' | 'UNAPPROVED_REAL_REPORT'
+  | 'NO_ELIGIBLE_ENTERPRISE' | 'UNCOVERED_ENTERPRISE' | 'NO_REAL_SOURCE' | 'BATCH_EXISTS'
+export interface Blocker { code: BlockerCode; message: string }
 export interface ReadinessV2 {
   period: { periodCode: string; periodLabel: string; startAt: string; endExclusiveAt: string; closeAt: string | null; windowStatus: WindowStatus; legacy: boolean }
   canSubmit: boolean

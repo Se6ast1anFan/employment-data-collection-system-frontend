@@ -3,7 +3,7 @@
   "info": {
     "title": "云南省企业就业失业数据采集系统 中期汇报反馈 V2 前后端接口约定",
     "version": "midterm-v2-2026-11-10",
-    "description": "依据《中期汇报反馈需求与三人分工_V2执行稿.md》制定的开发交接契约。本文是相对于现有 W1—W6、老师反馈修订及国家 V1 契约的增量文件；所列 V2 接口与修改尚未部署。所有前端 HTTP 请求和响应仍为 JSON，XML 仅是后端冻结后经 RabbitMQ 发送给项目内部模拟接收端的业务报文。"
+    "description": "依据《中期汇报反馈需求与三人分工_V2执行稿.md》制定的开发交接契约。本文是相对于现有 W1—W6、老师反馈修订及国家 V1 契约的增量文件；所列 V2 接口与修改已部署。所有前端 HTTP 请求和响应仍为 JSON，XML 仅是后端冻结后经 RabbitMQ 发送给项目内部模拟接收端的业务报文。"
   },
   "servers": [
     {
@@ -1927,6 +1927,7 @@
               "VERSION_CONFLICT",
               "PROXY_SOURCE_CHANGED",
               "BATCH_EXISTS",
+              "BATCH_FROZEN",
               "V1_READ_ONLY",
               "RETRY_NOT_ALLOWED",
               "LOCKED_BY_NATIONAL_BATCH",
@@ -1980,6 +1981,7 @@
               "PENDING_PROVINCE",
               "RETURNED_CITY",
               "RETURNED_PROVINCE",
+              "UNAPPROVED_REAL_REPORT",
               "NO_ELIGIBLE_ENTERPRISE",
               "UNCOVERED_ENTERPRISE",
               "NO_REAL_SOURCE",

@@ -200,6 +200,9 @@ async function applyAction() {
   } catch (cause) {
     actionError.value = (cause as Error).message
     if (cause instanceof ApiError) {
+      if (cause.data?.reasonCode === 'BATCH_FROZEN') {
+        actionError.value = '本期批次已冻结，代填记录无法生成或撤销。请查看现有批次。'
+      }
       actionDetails.value = [...Object.values(cause.fieldErrors), ...(cause.data?.blockers?.map(item => item.message) ?? [])]
       if (cause.data?.enterpriseOrgIds?.length) actionDetails.value.push('无历史来源企业编号：' + cause.data.enterpriseOrgIds.join('、'))
       if (cause.data?.reasonCode === 'PROXY_SOURCE_CHANGED') actionDetails.value.push('请重新生成代填并再次核对来源。')

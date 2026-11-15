@@ -39,6 +39,16 @@ it('V2 无来源不写入，补齐后锁定真实报表，失败后使用原 XML
   await expect(api.readiness(v2ReadyPeriod, city)).rejects.toMatchObject({ status: 403 })
   const before = (await api.readiness(v2ReadyPeriod, province)).data
   expect(before.counts).toMatchObject({ eligibleCount: 4, realCount: 2, missingCount: 2 })
+  const report = [...state.reports.values()].find(row => row.reportId === before.realEnterprises[0]!.reportId)!
+  const status = report.status
+  try {
+    report.status = 'SUBMITTED_PROVINCE'
+    const readiness = (await api.readiness(v2ReadyPeriod, province)).data
+    expect(readiness.canSubmit).toBe(false)
+    expect(readiness.blockers).toContainEqual(expect.objectContaining({ code: 'UNAPPROVED_REAL_REPORT' }))
+  } finally {
+    report.status = status
+  }
   await expect(api.create(v2ReadyPeriod, province)).rejects.toMatchObject({ status: 409 })
   const filled = (await api.generate(v2ReadyPeriod, before.proxyVersion, province)).data
   expect(filled.items).toHaveLength(2)
@@ -61,7 +71,9 @@ it('V2 无来源不写入，补齐后锁定真实报表，失败后使用原 XML
   expect(hasFrozenRealReport(frozen, before.realEnterprises[0]!.reportId)).toBe(true)
   expect(hasFrozenRealReport(frozen, filled.items[0]!.sourceReportId)).toBe(false)
   expect(frozen.chunkProgress!.chunkCount).toBeGreaterThan(1)
-  await expect(api.revoke(v2ReadyPeriod, regenerated.proxyVersion, province)).rejects.toMatchObject({ status: 409 })
+  const frozenConflict = { status: 409, data: { reasonCode: 'BATCH_FROZEN', existingBatchId: queued.batchId } }
+  await expect(api.revoke(v2ReadyPeriod, regenerated.proxyVersion, province)).rejects.toMatchObject(frozenConflict)
+  await expect(api.generate(v2ReadyPeriod, regenerated.proxyVersion, province)).rejects.toMatchObject(frozenConflict)
   await expect(mockManagementProvider.void(before.realEnterprises[0]!.reportId, { expectedVersion: 4, submissionVersion: 1, reason: '测试' }, province))
     .rejects.toMatchObject({ status: 409, data: { reasonCode: 'LOCKED_BY_NATIONAL_BATCH' } })
   vi.setSystemTime(Date.now() + 2000)
