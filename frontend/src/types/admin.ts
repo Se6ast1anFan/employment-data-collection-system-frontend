@@ -3,9 +3,9 @@ import type { FunctionalRole, RoleCode } from './api'
 export interface Page<T> { items: T[]; page: number; size: number; total: number }
 export interface PageQuery { page?: number; size?: number }
 export interface UserQuery extends PageQuery {
-  orgId?: string; roleCode?: RoleCode; enabled?: boolean; keyword?: string; functionalRoleId?: string
+  orgId?: string; cityOrgId?: string; roleCode?: RoleCode; enabled?: boolean; keyword?: string; functionalRoleId?: string
 }
-export interface OrganizationQuery extends PageQuery { orgType?: RoleCode; keyword?: string }
+export interface OrganizationQuery extends PageQuery { orgType?: RoleCode; parentOrgId?: string; keyword?: string }
 export interface RoleQuery extends PageQuery { level?: RoleCode; keyword?: string }
 export interface Organization {
   id: string; name: string; orgType: RoleCode; regionCode: string; regionName: string; parentOrgId: string | null; enabled: boolean

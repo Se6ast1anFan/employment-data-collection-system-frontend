@@ -57,11 +57,12 @@ it('无当前调查期时保留业务导航，隐藏禁用的本期操作', asyn
 it('真实已报进度排除代填，且零分母时不绘制进度条', async () => {
   const wrapper = mount(CoverageMeter, { props: { counts: { eligibleEnterpriseCount: 4, realSubmittedCount: 2,
     proxyCount: 1, notCoveredCount: 1, pendingCount: 1, returnedCount: 1 } } })
-  expect(wrapper.get('progress').attributes('value')).toBe('2')
-  expect(wrapper.get('progress').attributes('max')).toBe('4')
+  const bar = wrapper.get('[role="progressbar"]')
+  expect(bar.attributes('aria-valuenow')).toBe('50')
+  expect(bar.text()).toBe('50%')
   expect(wrapper.text()).toContain('代填 1 / 4')
   await wrapper.setProps({ counts: { eligibleEnterpriseCount: 0, realSubmittedCount: 0, proxyCount: 0, notCoveredCount: 0, pendingCount: 0, returnedCount: 0 } })
-  expect(wrapper.find('progress').exists()).toBe(false)
+  expect(wrapper.find('[role="progressbar"]').exists()).toBe(false)
   expect(wrapper.text()).toBe('暂无应报企业')
 })
 

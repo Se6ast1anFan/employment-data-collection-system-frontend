@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import PercentageProgress from '@/components/PercentageProgress.vue'
 import { getAdmin } from '@/services/admin'
 import { apiMode } from '@/services/auth'
 import { useAuthStore } from '@/stores/auth'
 import { adminError } from '@/utils/admin'
 import { formatBeijingTime } from '@/utils/filing'
-import type { Check, Monitor } from '@/types/admin'
+import type { Check, Monitor, SizeMetric } from '@/types/admin'
 
 const auth = useAuthStore()
 const sample = ref<Monitor>()
@@ -19,13 +20,20 @@ function bytes(value: number | null) {
   if (value === null) return '—'
   return `${(value / 1024 ** 3).toLocaleString('zh-CN', { maximumFractionDigits: 2 })} GiB`
 }
+function percent(value: number | null) {
+  return value !== null && Number.isFinite(value) && value >= 0 && value <= 100 ? value : null
+}
+function usage({ usedBytes, totalBytes }: SizeMetric) {
+  return usedBytes !== null && totalBytes !== null && totalBytes > 0 ? percent(usedBytes / totalBytes * 100) : null
+}
+const checkPercent: Record<Check['status'], number | null> = { UP: 100, DOWN: 0, UNKNOWN: null }
 const metrics = computed(() => {
   if (!sample.value) return []
   const { cpu, memory, disk } = sample.value
   return [
-    { label: 'CPU 使用率', check: cpu, value: cpu.usagePercent === null ? '—' : cpu.usagePercent + '%' },
-    { label: '内存已用 / 总量', check: memory, value: bytes(memory.usedBytes) + ' / ' + bytes(memory.totalBytes) },
-    { label: '磁盘已用 / 总量', check: disk, value: bytes(disk.usedBytes) + ' / ' + bytes(disk.totalBytes) },
+    { label: 'CPU 使用率', check: cpu, percent: percent(cpu.usagePercent) },
+    { label: '内存使用率', check: memory, percent: usage(memory), value: bytes(memory.usedBytes) + ' / ' + bytes(memory.totalBytes) },
+    { label: '磁盘使用率', check: disk, percent: usage(disk), value: bytes(disk.usedBytes) + ' / ' + bytes(disk.totalBytes) },
   ]
 })
 const services = computed(() => sample.value ? [
@@ -64,14 +72,19 @@ onBeforeUnmount(() => { clearInterval(timer); controller?.abort() })
         <dl class="monitor-resources">
           <div v-for="metric in metrics" :key="metric.label">
             <dt>{{ metric.label }}</dt>
-            <dd class="monitor-value">{{ metric.value }}</dd>
+            <dd><PercentageProgress :label="metric.label" :value="metric.percent" /></dd>
+            <dd v-if="metric.value" class="muted">已用 / 总量 {{ metric.value }}</dd>
             <dd><el-tag :type="statusTypes[metric.check.status]">{{ statusLabels[metric.check.status] }}</el-tag></dd>
             <dd class="muted">检查于 {{ formatBeijingTime(metric.check.checkedAt) }}</dd>
           </div>
         </dl>
         <h2>服务检查</h2>
+        <p class="muted">进度条表示本次检查结果。正常为 100%，故障为 0%，无法判定时显示 —%。</p>
         <el-table :data="services">
-          <el-table-column prop="label" label="服务" min-width="155" />
+          <el-table-column prop="label" label="服务" min-width="135" />
+          <el-table-column label="本次检查结果" min-width="145"><template #default="{ row }">
+            <PercentageProgress :label="row.label + '检查结果'" :value="checkPercent[(row as Check).status]" />
+          </template></el-table-column>
           <el-table-column label="状态" width="112"><template #default="{ row }">
             <el-tag :type="statusTypes[(row as Check).status]">{{ statusLabels[(row as Check).status] }}</el-tag>
           </template></el-table-column>
@@ -89,5 +102,4 @@ onBeforeUnmount(() => { clearInterval(timer); controller?.abort() })
 .monitor-resources { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
 .monitor-resources > div { border-top: 2px solid var(--accent); padding: 12px 0; }
 .monitor-resources dd { margin: 6px 0 0; }
-.monitor-value { font-size: clamp(17px, 2.2vw, 23px); font-weight: 700; font-variant-numeric: tabular-nums; }
 </style>

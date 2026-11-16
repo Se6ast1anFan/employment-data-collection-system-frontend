@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AdminOrganizationPicker from '@/components/AdminOrganizationPicker.vue'
 import { roleNames } from '@/config/navigation'
@@ -8,14 +8,20 @@ import { useAuthStore } from '@/stores/auth'
 import { adminError, passwordHint, passwordRule } from '@/utils/admin'
 import { formatBeijingTime } from '@/utils/filing'
 import type { AdminRole, AdminUser, Organization, UserQuery } from '@/types/admin'
+import type { RoleCode } from '@/types/api'
 
 const auth = useAuthStore()
 const router = useRouter()
 const can = (action: string) => auth.can('PROVINCE.USER.' + action)
 const token = () => auth.token!
+const accountLevels = { PROVINCE: '省级账号', CITY: '市级账号', ENTERPRISE: '企业账号' }
+const accountLevel = ref<RoleCode>('PROVINCE')
+const selectedCity = ref<Organization>()
+const cities = ref<Organization[]>([])
+const citiesBusy = ref(false)
+const citiesLoaded = ref(false)
 const filters = reactive<UserQuery>({})
-const organization = ref<Organization>()
-let applied: UserQuery = {}
+let applied: UserQuery = { roleCode: 'PROVINCE', orgId: auth.user!.orgId }
 const rows = ref<AdminUser[]>([])
 const page = ref(1)
 const total = ref(0)
@@ -49,14 +55,40 @@ async function load(target = page.value) {
   finally { busy.value = false }
 }
 function search() {
-  applied = { ...filters, enabled: typeof filters.enabled === 'boolean' ? filters.enabled : undefined,
-    keyword: filters.keyword?.trim(), orgId: organization.value?.id }
+  const roleCode = accountLevel.value
+  const city = selectedCity.value
+  if (roleCode !== 'PROVINCE' && !city) return
+  applied = { roleCode, enabled: typeof filters.enabled === 'boolean' ? filters.enabled : undefined,
+    keyword: filters.keyword?.trim(),
+    orgId: roleCode === 'PROVINCE' ? auth.user!.orgId : roleCode === 'CITY' ? city?.id : undefined,
+    cityOrgId: roleCode === 'ENTERPRISE' ? city?.id : undefined }
   void load(1)
 }
 function clear() {
-  filters.keyword = undefined; filters.roleCode = undefined; filters.enabled = undefined
-  organization.value = undefined
+  filters.keyword = undefined; filters.enabled = undefined
   search()
+}
+function changeLevel() {
+  rows.value = []
+  total.value = 0
+  page.value = 1
+  clear()
+  if (accountLevel.value === 'CITY' && !citiesLoaded.value) void loadCities()
+}
+async function loadCities() {
+  if (citiesBusy.value) return
+  citiesBusy.value = true
+  error.value = ''
+  try {
+    const api = await getAdmin()
+    const { data } = await api.organizations({ orgType: 'CITY', parentOrgId: auth.user!.orgId, page: 0, size: 100 }, token())
+    cities.value = data.items
+    citiesLoaded.value = true
+  } catch (cause) { error.value = adminError(cause) }
+  finally { citiesBusy.value = false }
+}
+function viewEnterprises() {
+  accountLevel.value = 'ENTERPRISE'
 }
 function close() {
   dialog.value = undefined; selected.value = undefined
@@ -147,43 +179,65 @@ async function save() {
     else error.value = '操作已提交，刷新当前权限失败。' + adminError(cause)
   } finally { saving.value = false }
 }
+watch(accountLevel, changeLevel)
 onMounted(() => load())
 </script>
 
 <template>
   <section class="admin-workbench">
     <div class="page-heading">
-      <div><h1>用户管理</h1><p>管理本省已有组织内的账号及功能角色。</p></div>
+      <div><h1>用户管理</h1><p>{{ auth.user?.orgName }}的账号及功能角色</p></div>
       <el-button v-if="can('CREATE') && auth.can('PROVINCE.ROLE.READ')" type="primary" @click="create">创建账号</el-button>
     </div>
     <el-alert v-if="error" :title="error" type="error" :closable="false" />
     <el-alert v-if="notice" :title="notice" type="success" :closable="false" />
     <el-card shadow="never" v-loading="busy">
-      <el-form class="admin-filters" label-position="top" :disabled="busy" @submit.prevent="search">
-        <el-form-item label="用户名或显示姓名"><el-input v-model="filters.keyword" clearable maxlength="80" /></el-form-item>
-        <el-form-item label="所属组织"><AdminOrganizationPicker v-model="organization" /></el-form-item>
-        <el-form-item label="身份">
-          <el-select v-model="filters.roleCode" clearable placeholder="全部身份">
-            <el-option v-for="(label, key) in roleNames" :key="key" :label="label" :value="key" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="账号状态">
-          <el-select v-model="filters.enabled" clearable placeholder="全部状态">
-            <el-option label="启用" :value="true" /><el-option label="停用" :value="false" />
-          </el-select>
-        </el-form-item>
-        <div class="admin-filter-actions"><el-button type="primary" native-type="submit">查询</el-button><el-button @click="clear">清除</el-button></div>
-      </el-form>
-      <el-table :data="rows" row-key="id" empty-text="暂无匹配账号">
-        <el-table-column prop="username" label="用户名" min-width="145" />
-        <el-table-column prop="displayName" label="显示姓名" min-width="140" />
-        <el-table-column prop="org.name" label="所属组织" min-width="170" />
-        <el-table-column label="身份" width="110"><template #default="{ row }">{{ roleNames[(row as AdminUser).roleCode] }}</template></el-table-column>
-        <el-table-column label="功能角色" min-width="170"><template #default="{ row }">{{ (row as AdminUser).functionalRoles.map(role => role.name).join('、') }}</template></el-table-column>
-        <el-table-column label="状态" width="90"><template #default="{ row }"><el-tag :type="row.enabled ? 'success' : 'info'">{{ row.enabled ? '启用' : '停用' }}</el-tag></template></el-table-column>
-        <el-table-column label="操作" width="90" fixed="right"><template #default="{ row }"><el-button link type="primary" @click="read(row.id)">详情</el-button></template></el-table-column>
-      </el-table>
-      <el-pagination :current-page="page" :page-size="size" :total="total" :disabled="busy" layout="total,prev,pager,next" @current-change="load" />
+      <el-tabs v-model="accountLevel">
+        <el-tab-pane v-for="(label, accountType) in accountLevels" :key="accountType"
+          :name="accountType" :label="label" :disabled="busy || (accountType === 'ENTERPRISE' && !selectedCity)">
+          <template v-if="accountLevel === accountType">
+            <el-form v-if="accountType === 'CITY'" class="admin-filters account-city-controls" label-position="top" @submit.prevent>
+              <el-form-item label="所属市州">
+                <el-select v-model="selectedCity" value-key="id" filterable placeholder="选择市州"
+                  :loading="citiesBusy" :disabled="busy" @change="changeLevel">
+                  <el-option v-for="city in cities" :key="city.id" :value="city" :label="city.regionName || city.name" />
+                </el-select>
+              </el-form-item>
+              <div v-if="!citiesLoaded || selectedCity" class="admin-filter-actions">
+                <el-button v-if="!citiesLoaded" :disabled="citiesBusy" @click="loadCities">刷新市州</el-button>
+                <el-button v-if="selectedCity" :disabled="busy" @click="viewEnterprises">查看该市企业账号</el-button>
+              </div>
+            </el-form>
+            <div v-if="accountType === 'ENTERPRISE'" class="admin-subject">
+              <span class="muted">所属市州</span>
+              <strong>{{ selectedCity?.regionName || selectedCity?.name }}</strong>
+            </div>
+            <el-empty v-if="accountType === 'CITY' && !selectedCity" :image-size="64"
+              :description="citiesBusy ? '正在读取市州' : citiesLoaded && !cities.length ? '本省暂无市州组织' : '选择市州后查看市级账号'" />
+            <template v-else>
+            <el-form class="admin-filters" label-position="top" :disabled="busy" @submit.prevent="search">
+              <el-form-item label="用户名或显示姓名"><el-input v-model="filters.keyword" clearable maxlength="80" /></el-form-item>
+              <el-form-item label="账号状态">
+                <el-select v-model="filters.enabled" clearable placeholder="全部状态">
+                  <el-option label="启用" :value="true" /><el-option label="停用" :value="false" />
+                </el-select>
+              </el-form-item>
+              <div class="admin-filter-actions"><el-button type="primary" native-type="submit">查询</el-button><el-button @click="clear">清除</el-button></div>
+            </el-form>
+            <el-table :data="rows" row-key="id" empty-text="暂无匹配账号">
+              <el-table-column prop="username" label="用户名" min-width="145" />
+              <el-table-column prop="displayName" label="显示姓名" min-width="140" />
+              <el-table-column prop="org.name" label="所属组织" min-width="170" />
+              <el-table-column label="身份" width="110"><template #default="{ row }">{{ roleNames[(row as AdminUser).roleCode] }}</template></el-table-column>
+              <el-table-column label="功能角色" min-width="170"><template #default="{ row }">{{ (row as AdminUser).functionalRoles.map(role => role.name).join('、') }}</template></el-table-column>
+              <el-table-column label="状态" width="90"><template #default="{ row }"><el-tag :type="row.enabled ? 'success' : 'info'">{{ row.enabled ? '启用' : '停用' }}</el-tag></template></el-table-column>
+              <el-table-column label="操作" width="90" fixed="right"><template #default="{ row }"><el-button link type="primary" @click="read(row.id)">详情</el-button></template></el-table-column>
+            </el-table>
+            <el-pagination :current-page="page" :page-size="size" :total="total" :disabled="busy" layout="total,prev,pager,next" @current-change="load" />
+            </template>
+          </template>
+        </el-tab-pane>
+      </el-tabs>
     </el-card>
 
     <el-dialog v-model="open" :title="dialog ? titles[dialog] : ''" width="min(660px, 94vw)"
@@ -245,3 +299,7 @@ onMounted(() => load())
     </el-dialog>
   </section>
 </template>
+
+<style scoped>
+.account-city-controls { margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+</style>

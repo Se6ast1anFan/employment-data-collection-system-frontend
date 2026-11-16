@@ -1,7 +1,8 @@
 import { ApiError } from '@/services/api'
 import { getMockUserForToken, hasMockUsername, managementMockAccounts, registerMockEnterpriseAccount, updateMockAccount } from '@/mock/auth'
-import { mockFilingReviewers } from '@/mock/filing'
+import { managementMockFilings, mockFilingReviewers } from '@/mock/filing'
 import { managementMockState } from '@/mock/report'
+import { mockCityOrgId, mockSystemProvider } from '@/mock/system'
 import { passwordRule } from '@/utils/admin'
 import type { realAdmin } from '@/services/admin'
 import type { AdminRole, AdminUser, Organization, Page, PageQuery, Permission } from '@/types/admin'
@@ -46,8 +47,11 @@ function syncAccounts() {
     if (users.has(user.id)) continue
     let org = organizations.get(user.orgId)
     if (!org) {
-      org = { id: user.orgId, name: user.orgName, orgType: user.roleCode, regionCode: '', regionName: '演示地区',
-        parentOrgId: user.roleCode === 'PROVINCE' ? null : user.roleCode === 'CITY' ? '100' : '201', enabled: true }
+      const filing = managementMockFilings.records.get(user.orgId)
+      const cityId = filing ? mockCityOrgId(filing.regionCode) : undefined
+      org = { id: user.orgId, name: user.orgName, orgType: user.roleCode, regionCode: filing?.regionCode ?? '',
+        regionName: user.orgId === '201' ? '演示市' : user.orgName,
+        parentOrgId: user.roleCode === 'PROVINCE' ? null : user.roleCode === 'CITY' ? '100' : cityId ?? null, enabled: true }
       organizations.set(org.id, org)
     }
     users.set(user.id, { id: user.id, username, displayName: user.displayName, org, roleCode: user.roleCode,
@@ -107,11 +111,28 @@ function validateRole(level: RoleCode, name: string, codes: string[], current?: 
 export const mockAdmin: typeof realAdmin = {
   async organizations(query, token) {
     authorize(token, 'USER.READ')
-    return envelope(paginate([...organizations.values()].filter(item => (!query.orgType || query.orgType === item.orgType) && matches(item.name, query.keyword)), query))
+    const provinceId = getMockUserForToken(token)!.orgId
+    if (query.parentOrgId && query.parentOrgId !== provinceId) throw missing()
+    syncAccounts()
+    if (query.orgType === 'CITY' && provinceId === '100') {
+      const { data } = await mockSystemProvider.regions('DEMO_P', token)
+      for (const region of data) {
+        const id = mockCityOrgId(region.code)
+        if (id && !organizations.has(id)) organizations.set(id, { id, name: region.name,
+          orgType: 'CITY', regionCode: region.code, regionName: region.name, parentOrgId: provinceId, enabled: true })
+      }
+    }
+    return envelope(paginate([...organizations.values()].filter(item => (!query.orgType || query.orgType === item.orgType) &&
+      (!query.parentOrgId || item.parentOrgId === query.parentOrgId) && matches(item.name, query.keyword)), query))
   },
   async users(query, token) {
     authorize(token, 'USER.READ')
+    if (query.cityOrgId) {
+      const { data } = await mockAdmin.organizations({ orgType: 'CITY', parentOrgId: getMockUserForToken(token)!.orgId, size: 100 }, token)
+      if (!data.items.some(org => org.id === query.cityOrgId)) throw missing()
+    }
     const rows = activeUsers().filter(user => (!query.orgId || user.org.id === query.orgId) &&
+      (!query.cityOrgId || (user.roleCode === 'ENTERPRISE' && user.org.parentOrgId === query.cityOrgId)) &&
       (!query.roleCode || user.roleCode === query.roleCode) && (query.enabled === undefined || query.enabled === user.enabled) &&
       (!query.functionalRoleId || roleIds(user).includes(query.functionalRoleId)) &&
       (matches(user.username, query.keyword) || matches(user.displayName, query.keyword)))

@@ -1,6 +1,6 @@
 import type { SurveyPeriod } from '@/types/report'
 import type { SixMetrics } from '@/types/week6'
-import { aggregateCube, cubeValue, type CubeFact } from '@/utils/olap'
+import { aggregateCube, type CubeFact } from '@/utils/olap'
 import { orderedPeriods, roundedPercent } from '@/utils/week6'
 
 export const comparisonGrains = { period: '调查期', year: '年度', quarter: '季度', month: '月度' } as const
@@ -63,7 +63,7 @@ export function summarizeCalendar(buckets: readonly CalendarBucket[], facts: rea
       periodEmploymentTotal: total.current,
       netChange: total.current - total.baseline,
       reductionTotal: total.reduction,
-      changePercent: cubeValue(total, 'rate'),
+      changePercent: roundedPercent(total.current - total.baseline, total.baseline),
     } : null
     return { periodCode: bucket.code, periodLabel: bucket.label, periodCount: codes.size,
       samplePeriodCount: new Set(rows.map(row => row.periodCode)).size, hasSample: !!rows.length, metrics }

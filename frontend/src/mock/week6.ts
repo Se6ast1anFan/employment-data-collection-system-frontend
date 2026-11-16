@@ -2,12 +2,14 @@ import { getMockUserForToken } from '@/mock/auth'
 import { managementMockState as state } from '@/mock/report'
 import { managementMockFilings as filings } from '@/mock/filing'
 import { mockManagementProvider } from '@/mock/management'
+import { mockCoverageRow } from '@/mock/midtermCoverage'
+import { mockCurrentUser } from '@/mock/admin'
 import { chartDemoFacts, chartDemoPeriods } from '@/mock/chartFixtures'
 import { getMockRegionInfo, mockCityOrgId } from '@/mock/system'
 import { ApiError } from '@/services/api'
 import { noticeErrors, orderedPeriods, roundedPercent } from '@/utils/week6'
 import type { AnalysisProvider, AnalysisQuery, NoticeProvider } from '@/services/week6'
-import type { AnalysisFilters, SixMetrics, NoticeDetail, NoticeCreate } from '@/types/week6'
+import type { AnalysisFilters, SixMetrics, NoticeDetail, NoticeCreate, ReminderAudience, ReminderResult, ReminderSend } from '@/types/week6'
 import type { EffectiveReportRow, EnterpriseInfoRow } from '@/types/management'
 import type { EnterpriseAnalysisQuery } from '@/types/revision'
 const ok = <T>(data:T) => ({code:'OK',message:'',data:structuredClone(data),traceId:'mock-w6'})
@@ -132,10 +134,12 @@ return {
 }
 export const mockAnalysisProvider = createMockAnalysisProvider(false)
 export const mockChartAnalysisProvider = createMockAnalysisProvider(true)
-interface StoredNotice {detail:NoticeDetail;deleted:boolean;events:{action:'CREATE'|'UPDATE'|'DELETE';actor:string;at:string;version:number}[]}
+interface StoredNotice {detail:NoticeDetail;recipientOrgIds?: Set<string>;deleted:boolean;events:{action:'CREATE'|'UPDATE'|'DELETE';actor:string;at:string;version:number}[]}
 const notices=new Map<string,StoredNotice>();let nextId=1
 function canReadNotice(d: NoticeDetail, t: string) {
   const u = user(t)
+  const recipients = notices.get(d.noticeId)?.recipientOrgIds
+  if (recipients) return canWriteNotice(d, t) || recipients.has(u.orgId)
   if (d.publisherLevel !== 'CITY') return d.publisherOrgId === provinceOf(t)
   if (u.roleCode === 'CITY') return u.orgId === d.publisherOrgId
   if (u.roleCode !== 'ENTERPRISE' || !provinceOf(t)) return false
@@ -159,6 +163,13 @@ function visible(d: NoticeDetail, t: string) {
   return { ...d, canEdit: editable, canDelete: editable }
 }
 function validateNotice(b:NoticeCreate) {const errors=noticeErrors(b);if(Object.keys(errors).length)fail(400,'请修改通知字段',errors);return {title:b.title.trim(),content:b.content.trim()}}
+function storeNotice(fields: NoticeCreate, t: string, level: 'PROVINCE' | 'CITY', recipientOrgIds?: Set<string>) {
+  const u = user(t), now = new Date().toISOString(), id = String(nextId++)
+  const detail: NoticeDetail = { ...fields, noticeId:id, publisherLevel:level, publisherUserId:u.id,
+    publisherOrgId:u.orgId, publisherUnitName:u.orgName, publishedAt:now, updatedAt:null, currentVersion:1, canEdit:true, canDelete:true }
+  notices.set(id, { detail, recipientOrgIds, deleted:false, events:[{action:'CREATE',actor:u.id,at:now,version:1}] })
+  return detail
+}
 function makeMockNoticeProvider(level: 'CITY' | 'PROVINCE'): NoticeProvider {
 return {
   async list(q,t) {
@@ -171,10 +182,7 @@ return {
   async create(b,t) {
     const u=user(t)
     if (u.roleCode !== level) return fail(403, '无权发布此级别通知')
-    const fields=validateNotice(b), now=new Date().toISOString(), id=String(nextId++)
-    const detail:NoticeDetail={...fields,noticeId:id,publisherLevel:level,publisherUserId:u.id,publisherOrgId:u.orgId,publisherUnitName:u.orgName,publishedAt:now,updatedAt:null,currentVersion:1,canEdit:true,canDelete:true}
-    notices.set(id,{detail,deleted:false,events:[{action:'CREATE',actor:u.id,at:now,version:1}]})
-    return ok(detail)
+    return ok(storeNotice(validateNotice(b), t, level))
   },
   async update(id,b,t) {
     const {u,notice:n}=accessible(id,t,level)
@@ -196,3 +204,66 @@ return {
 export const mockNoticeProvider = makeMockNoticeProvider('PROVINCE')
 export const mockCityNoticeProvider = makeMockNoticeProvider('CITY')
 export const noticeMockState = {notices}
+
+function reminderActor(token: string) {
+  const actor = user(token, true)
+  if (!mockCurrentUser(actor).permissions?.includes('PROVINCE.NOTICE.CREATE')) fail(403, '无权发布催报通知')
+  return actor
+}
+
+function reminderRecipients(periodCode: string, scope: ReminderAudience, provinceId: string) {
+  const period = state.periods.find(item => item.code === periodCode && !item.legacy)
+  if (!period) return fail(404, '调查期不存在或不可催报')
+  if (!['CITIES', 'ENTERPRISES', 'BOTH'].includes(scope)) return fail(400, '请选择有效的收件范围')
+  const cities = new Set<string>(), enterprises = new Set<string>()
+  for (const filing of filings.records.values()) {
+    const owner = [...state.owners.values()].find(item => item.orgId === filing.orgId)
+    const filingProvince = owner?.provinceId ?? getMockRegionInfo(filing.regionCode)?.path[0]?.code
+    if (filingProvince !== provinceId && !(filingProvince === 'DEMO_P' && provinceId === '100')) continue
+    const { eligible, coverageMode } = mockCoverageRow(filing.orgId, period)
+    if (!eligible || coverageMode === 'REAL') continue
+    const cityId = owner?.cityId ?? mockCityOrgId(filing.regionCode)
+    if (scope !== 'ENTERPRISES' && cityId) cities.add(cityId)
+    if (scope !== 'CITIES') enterprises.add(filing.orgId)
+  }
+  return { cities: [...cities].sort(), enterprises: [...enterprises].sort() }
+}
+
+const reminderPreviews = new Map<string, {
+  userId: string; provinceId: string; periodCode: string; scope: ReminderAudience; audience: string; expiresAt: number
+  sent?: { fields: string; result: ReminderResult }
+}>()
+
+export const mockReminderProvider = {
+  async preview(periodCode: string, scope: ReminderAudience, token: string) {
+    const actor = reminderActor(token)
+    const now = Date.now()
+    for (const [id, preview] of reminderPreviews) {
+      if (preview.expiresAt <= now) reminderPreviews.delete(id)
+    }
+    const recipients = reminderRecipients(periodCode, scope, actor.orgId)
+    const previewId = crypto.randomUUID()
+    reminderPreviews.set(previewId, { userId: actor.id, provinceId: actor.orgId, periodCode, scope,
+      audience: JSON.stringify(recipients), expiresAt: now + 15 * 60_000 })
+    return ok({ previewId, cityCount: recipients.cities.length, enterpriseCount: recipients.enterprises.length })
+  },
+  async send(body: ReminderSend, token: string) {
+    const actor = reminderActor(token)
+    const fields = validateNotice(body)
+    const preview = reminderPreviews.get(body.previewId)
+    if (!preview || preview.userId !== actor.id || preview.provinceId !== actor.orgId ||
+        preview.expiresAt <= Date.now()) return fail(409, '收件范围预览已失效，请重新预览')
+    if (preview.sent) {
+      if (preview.sent.fields !== JSON.stringify(fields)) return fail(409, '该次发送已完成，请重新预览后再发')
+      return ok(preview.sent.result)
+    }
+    const recipients = reminderRecipients(preview.periodCode, preview.scope, actor.orgId)
+    if (preview.audience !== JSON.stringify(recipients)) return fail(409, '上报进度已变化，请重新预览收件范围')
+    const ids = new Set([...recipients.cities, ...recipients.enterprises])
+    if (!ids.size) return fail(409, '当前没有需要催报的收件组织')
+    const detail = storeNotice(fields, token, 'PROVINCE', ids)
+    const result = { noticeId: detail.noticeId, cityCount: recipients.cities.length, enterpriseCount: recipients.enterprises.length }
+    preview.sent = { fields: JSON.stringify(fields), result }
+    return ok(result)
+  },
+}

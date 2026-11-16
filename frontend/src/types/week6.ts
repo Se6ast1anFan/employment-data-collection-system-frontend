@@ -14,3 +14,16 @@ export type NoticePage = { items: Array<NoticeSummary>; total: number; page: num
 export type NoticeCreate = { title: string; content: string }
 export type NoticeUpdate = { expectedVersion: number; title: string; content: string }
 export type NoticeDeleteResult = { noticeId: string; currentVersion: number; deleted: true; deletedAt?: string }
+
+export type ReminderAudience = 'CITIES' | 'ENTERPRISES' | 'BOTH'
+export interface ReminderPreview {
+  previewId: string
+  cityCount: number
+  enterpriseCount: number
+}
+export interface ReminderResult {
+  noticeId: string
+  cityCount: number
+  enterpriseCount: number
+}
+export interface ReminderSend extends NoticeCreate { previewId: string }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { readCubeFacts } from '@/services/olap'
 import type { SurveyPeriod } from '@/types/report'
 import type { CubeFact } from '@/utils/olap'
 import { calendarBuckets, calendarMetricChange, referenceCalendarBucket, summarizeCalendar } from '@/utils/calendarAnalysis'
@@ -58,6 +59,13 @@ describe('省级日历对比', () => {
     } })
     expect(rows[1]).toMatchObject({ periodCount: 1, samplePeriodCount: 0, hasSample: false, metrics: null })
     expect(rows[2]).toMatchObject({ periodCount: 0, hasSample: false, metrics: null })
+  })
+
+  it('拒绝重复企业、超量和变化的分页结果', async () => {
+    const first = { periodCode: 'JAN_FIRST', page: 0, size: 1, total: 2, items: [fact('JAN_FIRST', 'A', 100, 80)] }
+    await expect(readCubeFacts(['JAN_FIRST'], async (_, page) => ({ ...first, page }))).rejects.toThrow('重复')
+    await expect(readCubeFacts(['JAN_FIRST'], async () => ({ ...first, total: 3 }), { periods: 1, facts: 2 })).rejects.toThrow('超过')
+    await expect(readCubeFacts(['JAN_FIRST'], async (_, page) => ({ ...first, page, total: page ? 3 : 2 }))).rejects.toThrow('分页不一致')
   })
 
   it('差额和增长率按基期计算，占比用百分点，非正基期只显示差额', () => {

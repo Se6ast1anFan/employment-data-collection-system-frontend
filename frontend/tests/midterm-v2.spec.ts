@@ -2,7 +2,9 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { webcrypto } from 'node:crypto'
 import { mockAuthProvider } from '@/mock/auth'
 import { createMockNationalV2 } from '@/mock/nationalV2'
-import { v2BlockedPeriod, v2ReadyPeriod } from '@/mock/midtermFixtures'
+import { seedMidtermFixtures, v2BlockedPeriod, v2ReadyPeriod } from '@/mock/midtermFixtures'
+import { mockReminderProvider, mockNoticeProvider } from '@/mock/week6'
+import { mockAdmin } from '@/mock/admin'
 import { mockManagementProvider } from '@/mock/management'
 import { mockRevisionProvider } from '@/mock/revision'
 import { managementMockState as state } from '@/mock/report'
@@ -12,6 +14,26 @@ import { hasFrozenRealReport } from '@/utils/national'
 
 const login = async (role: string) => (await mockAuthProvider.login({ username: 'demo_' + role, password: 'Demo@123456' })).data.accessToken
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
+
+it('账号按市州下钻，催报只发送给未真实上报的组织且重试不重复发布', async () => {
+  vi.stubGlobal('crypto', webcrypto)
+  seedMidtermFixtures()
+  const [province, city, enterprise] = await Promise.all([login('province'), login('city'), login('enterprise')])
+  const { data: cities } = await mockAdmin.organizations({ orgType: 'CITY', parentOrgId: '100', size: 100 }, province)
+  expect(cities.items.map(org => org.id).sort()).toEqual(['201', '530300'])
+  const { data: accounts } = await mockAdmin.users({ roleCode: 'ENTERPRISE', cityOrgId: '530300' }, province)
+  expect(accounts.items.map(user => user.org.id).sort()).toEqual(['92002', '92004'])
+  await expect(mockAdmin.users({ roleCode: 'ENTERPRISE', cityOrgId: '不存在' }, province)).rejects.toMatchObject({ status: 404 })
+  await expect(mockReminderProvider.preview(v2ReadyPeriod, 'BOTH', city)).rejects.toMatchObject({ status: 403 })
+  const { data: preview } = await mockReminderProvider.preview(v2ReadyPeriod, 'BOTH', province)
+  expect(preview).toMatchObject({ cityCount: 2, enterpriseCount: 2 })
+  const body = { previewId: preview.previewId, title: '催报测试', content: '请提交本期报表。' }
+  const { data: result } = await mockReminderProvider.send(body, province)
+  expect((await mockReminderProvider.send(body, province)).data).toEqual(result)
+  expect((await mockNoticeProvider.detail(result.noticeId, city)).data.title).toBe(body.title)
+  await expect(mockNoticeProvider.detail(result.noticeId, enterprise)).rejects.toMatchObject({ status: 404 })
+  await expect(mockReminderProvider.send({ ...body, content: '内容已变更' }, province)).rejects.toMatchObject({ status: 409 })
+})
 
 it('全年预览验证闰年、跨年、幂等、冲突全无新增和角色权限', async () => {
   const [province, city] = await Promise.all([login('province'), login('city')])

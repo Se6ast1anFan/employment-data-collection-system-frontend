@@ -173,10 +173,16 @@ onMounted(async () => {
         <section class="overview-panel">
         <div class="city-progress-heading">
           <h2>分市上报进度</h2>
-          <el-button :aria-expanded="cityProgressExpanded" aria-controls="province-city-progress"
-            @click="cityProgressExpanded = !cityProgressExpanded">
-            {{ cityProgressExpanded ? '收起城市明细' : '展开城市明细' }}
-          </el-button>
+          <div class="heading-actions city-progress-actions">
+            <el-button :aria-expanded="cityProgressExpanded" aria-controls="province-city-progress"
+              @click="cityProgressExpanded = !cityProgressExpanded">
+              {{ cityProgressExpanded ? '收起城市明细' : '展开城市明细' }}
+            </el-button>
+            <router-link v-if="selected && auth.can('PROVINCE.NOTICE.READ') && auth.can('PROVINCE.NOTICE.CREATE')"
+              class="overview-primary" :to="{ path: '/province/notices', query: { reminderPeriod: selected.periodCode } }">
+              群发催报通知
+            </router-link>
+          </div>
         </div>
         <div v-if="selected" class="period-band"><strong>全省合计</strong><CoverageMeter :counts="province.provinceTotals" /></div>
         <div v-show="cityProgressExpanded" id="province-city-progress" class="city-progress-detail">
@@ -195,7 +201,7 @@ onMounted(async () => {
           <template v-for="entry in province.entries" :key="entry.route"><router-link v-if="target(entry)" :to="target(entry)!">{{ entry.label }}</router-link></template>
           <router-link v-if="auth.can('PROVINCE.DATA.READ')" :to="{path:'/province/summary',query:{periodCode:selected?.periodCode}}">数据汇总</router-link>
           <router-link v-if="auth.can('PROVINCE.ANALYSIS.READ')" :to="{path:'/province/analysis',query:{periodCode:selected?.periodCode}}">图表分析</router-link>
-          <router-link v-if="auth.can('PROVINCE.ANALYSIS.READ')" :to="{path:'/province/olap',query:{periodCode:selected?.periodCode}}">多维分析</router-link>
+          <router-link v-if="auth.can('PROVINCE.ANALYSIS.READ')" to="/province/olap">多维分析</router-link>
         </div>
         </section>
         <section class="overview-panel">

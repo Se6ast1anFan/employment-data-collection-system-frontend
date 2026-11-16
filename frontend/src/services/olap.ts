@@ -1,19 +1,9 @@
-import { apiMode } from '@/services/auth'
-import { reportProvider } from '@/services/report'
-import { revisionProvider } from '@/services/revision'
 import type { EnterpriseAnalysisResult } from '@/types/revision'
 import type { CubeFact } from '@/utils/olap'
-import { orderedPeriods } from '@/utils/week6'
 
 export const cubePeriodLimit = 12
 export const cubeFactLimit = 12_000
 const pageSize = 100
-
-export async function listOlapPeriods(token: string) {
-  const { data } = await reportProvider.periods(token)
-  const demos = apiMode === 'mock' ? (await import('@/mock/olap')).olapDemoPeriods : []
-  return { periods: orderedPeriods([...data.items.filter(period => !period.legacy), ...demos]), demoCodes: demos.map(period => period.code) }
-}
 
 export async function readCubeFacts(
   periodCodes: readonly string[],
@@ -49,13 +39,4 @@ export async function readCubeFacts(
     } while (companies.size < total)
   }
   return facts
-}
-
-export async function loadOlapFacts(periodCodes: readonly string[], token: string) {
-  const mock = apiMode === 'mock' ? await import('@/mock/olap') : undefined
-  const demos = new Set(mock?.olapDemoPeriods.map(period => period.code))
-  return readCubeFacts(periodCodes, async (periodCode, page, size) => {
-    if (mock && demos.has(periodCode)) return mock.olapDemoPage(periodCode, page, size, token)
-    return (await revisionProvider.enterprises({ periodCode, page, size }, token)).data
-  })
 }
