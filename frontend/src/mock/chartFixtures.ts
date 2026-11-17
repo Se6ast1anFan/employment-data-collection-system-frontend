@@ -44,9 +44,9 @@ export function chartDemoFacts(periodCode: string, filters: Partial<AnalysisFilt
     const [enterpriseOrgId, enterpriseName, cityCode, cityName, districtCode] = company
     const periodEmploymentCount = values[index]
     if (periodEmploymentCount == null) return []
-    const natureParentCode = index % 2 === 0 ? 'DEMO_NATURE_1' : 'DEMO_NATURE_2'
-    const industryParentCode = index % 2 === 0 ? 'DEMO_INDUSTRY_1' : 'DEMO_INDUSTRY_2'
-    const natureCode = `${natureParentCode}_1`, industryCode = `${industryParentCode}_1`
+    const natureParentCode = index % 2 === 0 ? '100' : '200'
+    const industryParentCode = index % 2 === 0 ? 'C' : 'I'
+    const natureCode = index % 2 === 0 ? '111' : '210', industryCode = index % 2 === 0 ? '34' : '65'
     if ((filters.enterpriseOrgId && filters.enterpriseOrgId !== enterpriseOrgId)
       || (filters.regionCode && !['DEMO_P', cityCode, districtCode].includes(filters.regionCode))
       || (filters.natureParentCode && filters.natureParentCode !== natureParentCode) || (filters.natureCode && filters.natureCode !== natureCode)

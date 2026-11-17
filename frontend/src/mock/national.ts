@@ -45,9 +45,9 @@ function seedProvinceMock() {
       { code: row.region, name: '演示区县', level: 3 },
     ])
     const profile = {
-      organizationCode: 'NAT' + row.orgId, enterpriseName: row.name, natureParentCode: 'DEMO_NATURE_1', natureCode: 'DEMO_NATURE_1_1',
-      industryParentCode: 'DEMO_INDUSTRY_1', industryCode: 'DEMO_INDUSTRY_1_1', mainBusiness: '本地模拟',
-      contactName: '匿名', addressParentCode: 'DEMO_ADDR_1', addressCode: 'DEMO_ADDR_1_1',
+      organizationCode: 'NAT' + row.orgId, enterpriseName: row.name, natureParentCode: '100', natureCode: '111',
+      industryParentCode: 'C', industryCode: '34', mainBusiness: '本地模拟',
+      contactName: '匿名', addressParentCode: null, addressCode: null, contactAddress: '演示路 1 号',
       postalCode: '650000', contactPhone: '0871-12345678', fax: '0871-12345678', email: null,
     }
     filings.set(row.orgId, { ...template, orgId: row.orgId, userId: row.orgId, username: 'national-fixture-' + row.orgId,

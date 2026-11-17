@@ -1,4 +1,5 @@
 import { getMockUserForToken, hasMockUsername, registerMockEnterpriseAccount } from '@/mock/auth'
+import { standardIndustries, standardNatures } from '@/mock/filingDictionaries'
 import { getMockRegionInfo } from '@/mock/system'
 import { ApiError } from '@/services/api'
 import type { ApiResponse, CurrentUser } from '@/types/api'
@@ -30,14 +31,8 @@ interface MockEnterpriseRecord {
 }
 
 const options: FilingOptionsData = {
-  natures: [
-    { code: 'DEMO_NATURE_1', name: '国有及国有控股', children: [{ code: 'DEMO_NATURE_1_1', name: '国有企业', parentCode: 'DEMO_NATURE_1' }] },
-    { code: 'DEMO_NATURE_2', name: '非国有企业', children: [{ code: 'DEMO_NATURE_2_1', name: '有限责任公司', parentCode: 'DEMO_NATURE_2' }] },
-  ],
-  industries: [
-    { code: 'DEMO_INDUSTRY_1', name: '制造业', children: [{ code: 'DEMO_INDUSTRY_1_1', name: '通用设备制造', parentCode: 'DEMO_INDUSTRY_1' }] },
-    { code: 'DEMO_INDUSTRY_2', name: '服务业', children: [{ code: 'DEMO_INDUSTRY_2_1', name: '信息技术服务', parentCode: 'DEMO_INDUSTRY_2' }] },
-  ],
+  natures: standardNatures,
+  industries: standardIndustries,
   addresses: [
     { code: 'DEMO_ADDR_1', name: '演示市', children: [{ code: 'DEMO_ADDR_1_1', name: '演示区县', parentCode: 'DEMO_ADDR_1' }] },
     { code: 'DEMO_ADDR_2', name: '示例市', children: [{ code: 'DEMO_ADDR_2_1', name: '示例区县', parentCode: 'DEMO_ADDR_2' }] },
@@ -200,7 +195,6 @@ export const mockFilingProvider: FilingProvider = {
     if (Object.keys(fieldErrors).length) error(400, '请求参数不合法', 'BAD_REQUEST', fieldErrors)
     validateDictionary(normalized.natureParentCode, normalized.natureCode, options.natures, 'natureCode')
     validateDictionary(normalized.industryParentCode, normalized.industryCode, options.industries, 'industryCode')
-    validateDictionary(normalized.addressParentCode, normalized.addressCode, options.addresses, 'addressCode')
     if (normalized.organizationCode && [...records.values()].some((item) => item.orgId !== record.orgId && item.profile?.organizationCode === normalized.organizationCode)) {
       error(409, '组织机构代码已被其他企业使用', 'CONFLICT')
     }
@@ -327,7 +321,7 @@ export const mockFilingProvider: FilingProvider = {
       const profile = version.profile
       return [profile.organizationCode, profile.enterpriseName, formatRegion(regionFor(record)),
         `${profile.natureParentCode}/${profile.natureCode}`, `${profile.industryParentCode}/${profile.industryCode}`,
-        profile.mainBusiness, profile.contactName, `${profile.addressParentCode}/${profile.addressCode}`,
+        profile.mainBusiness, profile.contactName, profile.contactAddress ?? [profile.addressParentCode, profile.addressCode].filter(Boolean).join(' / '),
         profile.postalCode, profile.contactPhone, profile.fax, profile.email, formatBeijingTime(record.reviewedAt),
       ].map((item) => item ?? '')
     })

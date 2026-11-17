@@ -14,7 +14,7 @@ defineProps<{ profile: EnterpriseProfileFields; region: RegionInfo }>()
     <el-descriptions-item label="所属行业">{{ profile.industryParentCode }} / {{ profile.industryCode }}</el-descriptions-item>
     <el-descriptions-item label="主要经营业务">{{ profile.mainBusiness || '—' }}</el-descriptions-item>
     <el-descriptions-item label="联系人">{{ profile.contactName || '—' }}</el-descriptions-item>
-    <el-descriptions-item label="联系地址">{{ profile.addressParentCode }} / {{ profile.addressCode }}</el-descriptions-item>
+    <el-descriptions-item label="联系地址">{{ profile.contactAddress || [profile.addressParentCode, profile.addressCode].filter(Boolean).join(' / ') || '—' }}</el-descriptions-item>
     <el-descriptions-item label="邮政编码">{{ profile.postalCode || '—' }}</el-descriptions-item>
     <el-descriptions-item label="联系电话">{{ profile.contactPhone || '—' }}</el-descriptions-item>
     <el-descriptions-item label="传真">{{ profile.fax || '—' }}</el-descriptions-item>

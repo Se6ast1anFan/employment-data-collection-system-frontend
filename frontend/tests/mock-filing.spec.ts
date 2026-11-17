@@ -7,10 +7,10 @@ import type { EnterpriseProfileFields } from '@/types/filing'
 
 const profile: EnterpriseProfileFields = {
   organizationCode: 'W2TEST001', enterpriseName: '第二周演示企业',
-  natureParentCode: 'DEMO_NATURE_1', natureCode: 'DEMO_NATURE_1_1',
-  industryParentCode: 'DEMO_INDUSTRY_1', industryCode: 'DEMO_INDUSTRY_1_1',
+  natureParentCode: '100', natureCode: '111',
+  industryParentCode: 'C', industryCode: '34',
   mainBusiness: '演示制造业务', contactName: '测试人员',
-  addressParentCode: 'DEMO_ADDR_1', addressCode: 'DEMO_ADDR_1_1', postalCode: '650000',
+  addressParentCode: null, addressCode: null, contactAddress: '演示路 1 号', postalCode: '650000',
   contactPhone: '0871-12345678', fax: '0871-12345678', email: 'w2@example.com',
 }
 
@@ -34,8 +34,12 @@ describe('第二周备案 Mock 闭环', () => {
     const initial = await mockFilingProvider.getProfile(enterpriseToken)
     expect(initial.data.status).toBeNull()
     expect(initial.data.region.code).toBe('DEMO_D')
+    const { data: dictionary } = await mockFilingProvider.getOptions(enterpriseToken)
+    expect(dictionary.industries).toHaveLength(20)
+    expect(dictionary.industries.flatMap(group => group.children)).toHaveLength(97)
 
     const draft = await mockFilingProvider.saveProfile(profile, enterpriseToken)
+    expect(draft.data.profile?.contactAddress).toBe('演示路 1 号')
     expect(draft.data.status).toBe('DRAFT')
     expect(draft.data.currentVersion).toBe(0)
     const firstSubmit = await mockFilingProvider.submit({ expectedVersion: 0 }, enterpriseToken)

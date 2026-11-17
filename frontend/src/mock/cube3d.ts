@@ -1,3 +1,4 @@
+import { standardIndustries, standardNatures } from '@/mock/filingDictionaries'
 import { ApiError } from '@/services/api'
 import { roundedPercent } from '@/utils/week6'
 import { familyOf, type CubeDataService, type CubeMetadata, type CubeQuery, type Level, type Metrics } from '@/types/cube3d'
@@ -7,11 +8,16 @@ const counties = [
   ['530302', '麒麟区', '530300'], ['530324', '罗平县', '530300'],
   ['532901', '大理市', '532900'], ['532924', '宾川县', '532900'],
 ] as const
-const industryCodes = ['C35', 'C13', 'E47', 'G54'] as const
-const natureCodes = ['private', 'state', 'mixed'] as const
+const industryCodes = ['35', '13', '47', '54']
+const groupedMembers = (dictionary: typeof standardIndustries) => dictionary.map(item => ({ id: item.code, label: item.name }))
+const leafMembers = (dictionary: typeof standardIndustries) => dictionary.flatMap(item =>
+  item.children.map(child => ({ id: child.code, label: child.name, parentId: item.code })))
+const industries = leafMembers(standardIndustries)
+const natures = leafMembers(standardNatures)
+const industryParents = new Map(industries.map(item => [item.id, item.parentId]))
 
 const metadata: CubeMetadata = {
-  maxCells: 1800, maxAxisMembers: 24,
+  maxCells: 1800, maxAxisMembers: 40,
   members: {
     province: [{ id: '530000', label: '云南省' }],
     city: [
@@ -20,10 +26,10 @@ const metadata: CubeMetadata = {
       { id: '532900', label: '大理州', parentId: '530000' },
     ],
     county: counties.map(([id, label, parentId]) => ({ id, label, parentId })).flat(),
-    industryGroup: [{ id: 'C', label: '制造业' }, { id: 'E', label: '建筑业' }, { id: 'G', label: '交通运输业' }],
-    industry: ['专用设备制造', '农副食品加工', '房屋建筑', '道路运输'].map((label, i) =>
-      ({ id: industryCodes[i], label, parentId: industryCodes[i][0] })).flat(),
-    nature: ['民营企业', '国有企业', '混合所有制企业'].map((label, i) => ({ id: natureCodes[i], label })).flat(),
+    industryGroup: groupedMembers(standardIndustries),
+    industry: industries,
+    natureGroup: groupedMembers(standardNatures),
+    nature: natures,
     year: [{ id: '2026', label: '2026 年' }],
     quarter: [1, 2, 3].map(q => ({ id: '2026-Q' + q, label: '2026 年第 ' + q + ' 季度', parentId: '2026' })).flat(),
     month: Array.from({ length: 9 }, (_, i) => ({
@@ -35,9 +41,14 @@ const metadata: CubeMetadata = {
 
 interface Fact { company: string; keys: Record<Level, string>; baseline: number; current: number }
 const levels = Object.keys(metadata.members) as Level[]
-const facts = counties.flatMap(([county, , city], district) => Array.from({ length: 8 }, (_, local) => {
-  const company = district * 8 + local
-  const industry = industryCodes[(local + district * 2) % industryCodes.length]
+const sampleCompanies = counties.flatMap((_, district) => Array.from({ length: 8 }, (_, local) =>
+  ({ district, industry: industryCodes[(local + district * 2) % industryCodes.length] })))
+for (const [index, industry] of industries.entries()) {
+  sampleCompanies.push({ district: index % counties.length, industry: industry.id })
+}
+const facts = sampleCompanies.flatMap(({ district, industry }, company) => {
+  const [county, , city] = counties[district]
+  const nature = natures[(company + district) % natures.length]
   let last = 24 + (company * 73 % 381)
   return metadata.members.month.flatMap<Fact>((month, i) => {
     if (i === 8 || (company * 3 + i) % 17 === 0) return []
@@ -47,12 +58,12 @@ const facts = counties.flatMap(([county, , city], district) => Array.from({ leng
     const baseline = i === 0 || (i === 1 && company % 17 === 0) ? current : last
     last = current
     return [{ company: 'MOCK-' + company, baseline, current, keys: {
-      province: '530000', city, county, industry, industryGroup: industry[0],
-      nature: natureCodes[(company + district) % natureCodes.length],
+      province: '530000', city, county, industry, industryGroup: industryParents.get(industry)!,
+      nature: nature.id, natureGroup: nature.parentId,
       year: '2026', quarter: month.parentId!, month: month.id,
     } }]
   })
-})).flat()
+})
 
 function summarize(rows: Fact[]): Metrics {
   if (!rows.length) return { companies: null, baseline: null, current: null, net: null, reduction: null, rate: null }

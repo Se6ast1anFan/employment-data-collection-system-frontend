@@ -32,7 +32,7 @@ export function seedMidtermFixtures() {
     const regionCode = firstCity ? 'DEMO_D' : '530303'
     const approvedAt = n === 5 ? blocked.startAt : at(-6)
     const profile = { ...emptyProfile(), organizationCode: 'V2' + orgId, enterpriseName: name,
-      natureParentCode: 'DEMO_NATURE_1', natureCode: 'DEMO_NATURE_1_1', industryParentCode: 'DEMO_INDUSTRY_1', industryCode: 'DEMO_INDUSTRY_1_1' }
+      natureParentCode: '100', natureCode: '111', industryParentCode: 'C', industryCode: '34' }
     registerMockEnterpriseAccount({ username, password: crypto.randomUUID(), user: { id: orgId, orgId, orgName: name, displayName: name, roleCode: 'ENTERPRISE' } })
     filings.records.set(orgId, { orgId, userId: orgId, username, orgName: name, regionCode, filingId: orgId,
       status: 'APPROVED', currentVersion: 1, profile, updatedAt: approvedAt, submittedAt: approvedAt, reviewedAt: approvedAt, returnReason: null, versions: new Map() })

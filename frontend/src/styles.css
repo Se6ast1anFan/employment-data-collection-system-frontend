@@ -107,6 +107,9 @@ h3 { font-size: 16px; }
 .profile-snapshot { margin: 16px 0; }
 .detail-summary { margin-bottom: 16px; }
 .el-table { --el-table-header-bg-color: var(--canvas); --el-table-header-text-color: var(--ink); --el-table-row-hover-bg-color: #eef6f8; }
+.survey-period-dropdown .el-select-dropdown__wrap { max-height: 340px; }
+.survey-period-dropdown.with-all-periods .el-select-dropdown__wrap { max-height: 374px; }
+.survey-period-dropdown .el-select-dropdown__list { padding-block: 0; }
 .el-table .cell { word-break: normal; overflow-wrap: anywhere; }
 .el-pagination { justify-content: flex-end; flex-wrap: wrap; margin-top: 16px; }
 .el-alert + .el-alert { margin-top: 10px; }

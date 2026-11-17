@@ -1,6 +1,7 @@
 import { request } from '@/services/api'
 import { apiMode } from '@/services/auth'
-import { mockReviewProvider } from '@/mock/report'
+import { mockCityReviewPeriods, mockReviewProvider } from '@/mock/report'
+import type { SurveyPeriod } from '@/types/report'
 import type { ApiResponse } from '@/types/api'
 import type { ReviewList, ReviewDetail, ReviewResult, ApproveReviewRequest, ReturnReviewRequest } from '@/types/review'
 export type ReviewLevel = 'city' | 'province'
@@ -15,3 +16,7 @@ const real:ReviewProvider={
  act:(l,id,a,b,t)=>request(`/${l}/reports/${encodeURIComponent(id)}/${a}`,{method:'POST',body:JSON.stringify(b)},t),
 }
 export const reviewProvider:ReviewProvider=apiMode==='mock'?mockReviewProvider:real
+export async function cityReviewPeriods(token: string) {
+  return apiMode === 'mock' ? mockCityReviewPeriods(token) :
+    request<{ items: SurveyPeriod[]; total: number }>('/city/reports/periods', {}, token)
+}

@@ -57,6 +57,7 @@ export interface EnterpriseProfileFields {
   industryCode: string | null
   mainBusiness: string | null
   contactName: string | null
+  contactAddress?: string | null
   addressParentCode: string | null
   addressCode: string | null
   postalCode: string | null

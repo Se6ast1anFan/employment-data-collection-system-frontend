@@ -20,7 +20,7 @@ describe('第三周填报规则',()=>{
     const t=(await mockAuthProvider.login({username:'demo_enterprise',password:'Demo@123456'})).data.accessToken
     await expect(api.save('MOCK_OPEN',{...emptyReport(),expectedVersion:0},t)).rejects.toMatchObject({status:403})
     await expect(api.periods(t)).rejects.toMatchObject({status:403})
-    const fields={organizationCode:'W3TEST',enterpriseName:'三周测试',natureParentCode:'DEMO_NATURE_1',natureCode:'DEMO_NATURE_1_1',industryParentCode:'DEMO_INDUSTRY_1',industryCode:'DEMO_INDUSTRY_1_1',mainBusiness:'演示',contactName:'演示',addressParentCode:'DEMO_ADDR_1',addressCode:'DEMO_ADDR_1_1',postalCode:'650000',contactPhone:'0871-12345678',fax:null,email:'w3@example.com'}
+    const fields={organizationCode:'W3TEST',enterpriseName:'三周测试',natureParentCode:'100',natureCode:'111',industryParentCode:'C',industryCode:'34',mainBusiness:'演示',contactName:'演示',addressParentCode: null, addressCode: null, contactAddress: '演示路 1 号',postalCode:'650000',contactPhone:'0871-12345678',fax:null,email:'w3@example.com'}
     await mockFilingProvider.saveProfile({...fields,fax:'0871-12345678'},t);const filed=await mockFilingProvider.submit({expectedVersion:0},t);await mockFilingProvider.approve(filed.data.filingId,{expectedVersion:1},p)
     const form={...emptyReport(),baselineEmploymentCount:100,periodEmploymentCount:90,otherReason:'无'}
     await api.save('MOCK_OPEN',{...form,expectedVersion:0},t)

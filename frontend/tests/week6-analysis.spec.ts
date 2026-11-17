@@ -10,7 +10,7 @@ const login=async(username:string)=>(await mockAuthProvider.login({username,pass
 function seed(id:string,orgId:string,code:string,base:number,current:number,city='201',source='SNAPSHOT_VERSION'){
  const form={...emptyReport(),baselineEmploymentCount:base,periodEmploymentCount:current,otherReason:'无',...(current<base?{reductionTypeCode:'MOCK_TYPE',primaryReasonCode:'MOCK_LEAVE',primaryReasonDetail:'匿名演示减员'}:{})}
  const region=city==='201'?'DEMO_D':'W6_D2'
- const profile={organizationCode:'W6'+orgId,enterpriseName:'匿名样例'+orgId,natureParentCode:'DEMO_NATURE_1',natureCode:'DEMO_NATURE_1_1',industryParentCode:'DEMO_INDUSTRY_1',industryCode:'DEMO_INDUSTRY_1_1',mainBusiness:'匿名演示',contactName:'演示',addressParentCode:'DEMO_ADDR_1',addressCode:'DEMO_ADDR_1_1',postalCode:'650000',contactPhone:'13800000000',fax:null,email:'demo@example.com'}
+ const profile={organizationCode:'W6'+orgId,enterpriseName:'匿名样例'+orgId,natureParentCode:'100',natureCode:'111',industryParentCode:'C',industryCode:'34',mainBusiness:'匿名演示',contactName:'演示',addressParentCode: null, addressCode: null, contactAddress: '演示路 1 号',postalCode:'650000',contactPhone:'13800000000',fax:null,email:'demo@example.com'}
  if(source!=='UNAVAILABLE')f.records.set(orgId,{...structuredClone(f.records.get('301')!),orgId,userId:orgId,username:'mock'+orgId,orgName:profile.enterpriseName,regionCode:region,filingId:orgId,status:'APPROVED',currentVersion:1,profile,versions:new Map(source==='SNAPSHOT_VERSION'?[[1,{filingId:orgId,version:1,result:'APPROVED',profile:structuredClone(profile),region:{code:region,name:'匿名地区',path:[]},submittedAt:'2026-01-01T00:00:00Z',reviewedAt:null,reason:null}]]:[])})
  s.owners.set(id,{orgId,name:profile.enterpriseName,cityId:city,provinceId:'100'})
  s.reports.set(orgId+':'+code,{reportId:id,periodCode:code,status:'APPROVED_PROVINCE',currentVersion:4,submissionVersion:1,filingEligible:true,windowStatus:'CLOSED',canWrite:false,blockedReason:'ALREADY_SUBMITTED',baselineLocked:true,lockedBaselineEmploymentCount:base,form,submittedAt:'2026-01-01T00:00:00Z',updatedAt:null,latestReturn:null})
@@ -46,9 +46,9 @@ describe('第六周两市三期指标与动态有效值',()=>{
  const after=(await api.trend({periodCodes:['W6_A','W6_B','W6_C']},p)).data
  expect(after.points[0].metrics?.changePercent).toBe(-30)
  // 当前备案属性变化不能污染冻结版本筛选。
- f.records.get('801')!.profile!.natureCode='DEMO_NATURE_2_1'
- expect((await api.compare({firstPeriodCode:'W6_A',secondPeriodCode:'W6_B',natureParentCode:'DEMO_NATURE_1'},p)).data.periods[0].metrics.enterpriseCount).toBe(1)
- await expect(api.compare({firstPeriodCode:'W6_A',secondPeriodCode:'W6_B',natureParentCode:'DEMO_NATURE_2',natureCode:'DEMO_NATURE_1_1'},p)).rejects.toMatchObject({status:400})
+ f.records.get('801')!.profile!.natureCode='210'
+ expect((await api.compare({firstPeriodCode:'W6_A',secondPeriodCode:'W6_B',natureParentCode:'100'},p)).data.periods[0].metrics.enterpriseCount).toBe(1)
+ await expect(api.compare({firstPeriodCode:'W6_A',secondPeriodCode:'W6_B',natureParentCode:'200',natureCode:'111'},p)).rejects.toMatchObject({status:400})
  seed('713','804','W6_C',0,0,'201','UNAVAILABLE')
  const zero=(await api.trend({periodCodes:['W6_B','W6_C']},p)).data.points[1]
  expect(zero.hasSample).toBe(true);expect(zero.metrics?.changePercent).toBeNull();expect(zero.metrics?.filingSourceCounts?.UNAVAILABLE).toBe(1)

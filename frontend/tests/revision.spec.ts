@@ -40,9 +40,9 @@ describe('老师反馈前端联调样本', () => {
   it('批量按期排序允许部分成功，跳过失败期，且旧期修订不改已提交新期快照', async () => {
     const [p, c, e] = await Promise.all(['demo_province', 'demo_city', 'demo_enterprise'].map(login))
     const profile = {
-      organizationCode: 'REVBATCH', enterpriseName: '匿名修订测试', natureParentCode: 'DEMO_NATURE_1', natureCode: 'DEMO_NATURE_1_1',
-      industryParentCode: 'DEMO_INDUSTRY_1', industryCode: 'DEMO_INDUSTRY_1_1', mainBusiness: '演示', contactName: '演示',
-      addressParentCode: 'DEMO_ADDR_1', addressCode: 'DEMO_ADDR_1_1', postalCode: '650000',
+      organizationCode: 'REVBATCH', enterpriseName: '匿名修订测试', natureParentCode: '100', natureCode: '111',
+      industryParentCode: 'C', industryCode: '34', mainBusiness: '演示', contactName: '演示',
+      addressParentCode: null, addressCode: null, contactAddress: '演示路 1 号', postalCode: '650000',
       contactPhone: '0871-12345678', fax: '0871-12345678', email: null,
     }
     await mockFilingProvider.saveProfile(profile, e)

@@ -1,7 +1,7 @@
 export const cubeFamilies = {
   region: ['province', 'city', 'county'],
   industry: ['industryGroup', 'industry'],
-  nature: ['nature'],
+  nature: ['natureGroup', 'nature'],
   time: ['year', 'quarter', 'month'],
 } as const
 
@@ -11,8 +11,8 @@ export type Axes = [Level, Level, Level]
 export type Filters = Partial<Record<Level, string[]>>
 
 export const levelLabels: Record<Level, string> = {
-  province: '省', city: '市 / 州', county: '县 / 区', industryGroup: '行业大类',
-  industry: '行业', nature: '企业性质', year: '年', quarter: '季度', month: '调查期（月）',
+  province: '省', city: '市 / 州', county: '县 / 区', industryGroup: '行业',
+  industry: '二级行业', natureGroup: '企业性质', nature: '二级企业性质', year: '年', quarter: '季度', month: '调查期（月）',
 }
 export const measures = {
   companies: ['企业总数', '家'], baseline: ['建档期总岗位数', '人'],

@@ -12,8 +12,9 @@ import {
 const auth = useAuthStore()
 const axisNames = ['X', 'Y', 'Z']
 const levels = Object.keys(levelLabels) as Level[]
-const commonFilters: Level[] = ['month', 'city', 'industryGroup', 'nature']
-const extraFilters: Level[] = ['year', 'quarter', 'county', 'industry']
+const axisLevels = (selected: Level) => levels.filter(level => level === selected || (level !== 'industry' && level !== 'nature'))
+const commonFilters: Level[] = ['month', 'city', 'industryGroup', 'natureGroup']
+const extraFilters: Level[] = ['year', 'quarter', 'county', 'industry', 'nature']
 const showExtraFilters = ref(false)
 const extraFilterCount = computed(() => extraFilters.filter(level => draft.value.filters[level]?.length).length)
 const metricNames = Object.keys(measures) as Measure[]
@@ -51,6 +52,13 @@ const extent = computed(() => cells.value.reduce(([min, max], cell) => {
 }, [0, 0]))
 const shown = computed(() => cells.value.filter(cell => !slice.value || cell.coordinates[sliceAxis.value] === slice.value))
 const slices = computed(() => result.value?.members[sliceAxis.value] ?? [])
+const isTimeLevel = (level: Level) => familyOf(level) === 'time'
+const filterMembers = (level: Level) => {
+  const members = meta.value?.members[level] ?? []
+  return isTimeLevel(level) ? [...members].reverse() : members
+}
+const timeSlice = computed(() => isTimeLevel((applied.value?.axes ?? draft.value.axes)[sliceAxis.value]))
+const sliceOptions = computed(() => timeSlice.value ? [...slices.value].reverse() : slices.value)
 const signed = computed(() => metric.value === 'net' || metric.value === 'rate')
 const selectedMetrics = computed(() => detail.value?.metrics ?? selected.value?.metrics)
 const periodObservations = computed(() => {
@@ -104,7 +112,7 @@ async function run(query: CubeQuery) {
   try {
     const next = await service.queryCube(query)
     if (!mounted) return false
-    const axisLimit = Math.min(24, meta.value!.maxAxisMembers)
+    const axisLimit = Math.min(40, meta.value!.maxAxisMembers)
     const cellLimit = Math.min(1800, meta.value!.maxCells)
     if (next.members.some(axis => axis.length > axisLimit) ||
         next.members.reduce((count, axis) => count * axis.length, 1) > cellLimit ||
@@ -194,7 +202,7 @@ async function back() {
   if (previous && await run(previous)) history.value = history.value.slice(0, -1)
 }
 function changeSliceAxis() {
-  slice.value = slices.value[0]?.id ?? ''
+  slice.value = sliceOptions.value[0]?.id ?? ''
   updateSlice()
 }
 function chooseFromList(id: string) {
@@ -225,7 +233,7 @@ onBeforeUnmount(() => { mounted = false; detailRequest++ })
         <div class="cube-fields">
           <el-form-item v-for="(axis, index) in axisNames" :key="axis" :label="axis + ' 轴'">
             <el-select :model-value="draft.axes[index]" @change="selectAxis(index, $event)">
-              <el-option v-for="level in levels" :key="level" :label="levelLabels[level]" :value="level" />
+              <el-option v-for="level in axisLevels(draft.axes[index])" :key="level" :label="levelLabels[level]" :value="level" />
             </el-select>
           </el-form-item>
           <el-form-item label="统计指标">
@@ -236,15 +244,15 @@ onBeforeUnmount(() => { mounted = false; detailRequest++ })
         </div>
         <div class="cube-fields cube-filter-fields">
           <el-form-item v-for="level in commonFilters" :key="level" :label="levelLabels[level]">
-            <el-select v-model="draft.filters[level]" multiple filterable clearable collapse-tags placeholder="全部">
-              <el-option v-for="item in meta.members[level]" :key="item.id" :label="item.label" :value="item.id" />
+            <el-select v-model="draft.filters[level]" :popper-class="isTimeLevel(level) ? 'survey-period-dropdown' : undefined" multiple filterable clearable collapse-tags placeholder="全部">
+              <el-option v-for="item in filterMembers(level)" :key="item.id" :label="item.label" :value="item.id" />
             </el-select>
           </el-form-item>
         </div>
         <div v-show="showExtraFilters" id="cube-extra-filters" class="cube-fields">
           <el-form-item v-for="level in extraFilters" :key="level" :label="levelLabels[level]">
-            <el-select v-model="draft.filters[level]" multiple filterable clearable collapse-tags placeholder="全部">
-              <el-option v-for="item in meta.members[level]" :key="item.id" :label="item.label" :value="item.id" />
+            <el-select v-model="draft.filters[level]" :popper-class="isTimeLevel(level) ? 'survey-period-dropdown' : undefined" multiple filterable clearable collapse-tags placeholder="全部">
+              <el-option v-for="item in filterMembers(level)" :key="item.id" :label="item.label" :value="item.id" />
             </el-select>
           </el-form-item>
         </div>
@@ -277,9 +285,9 @@ onBeforeUnmount(() => { mounted = false; detailRequest++ })
           </el-select>
         </el-form-item>
         <el-form-item label="显示层">
-          <el-select v-model="slice" placeholder="全部层" @change="updateSlice">
+          <el-select v-model="slice" :popper-class="timeSlice ? 'survey-period-dropdown with-all-periods' : undefined" placeholder="全部层" @change="updateSlice">
             <el-option label="全部层" value="" />
-            <el-option v-for="member in slices" :key="member.id" :value="member.id" :label="member.label" />
+            <el-option v-for="member in sliceOptions" :key="member.id" :value="member.id" :label="member.label" />
           </el-select>
         </el-form-item>
         <p class="muted">换轴后显示该轴的第一层。选择「全部层」可恢复完整立方体。</p>

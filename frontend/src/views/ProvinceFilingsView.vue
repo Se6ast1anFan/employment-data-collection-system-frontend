@@ -153,7 +153,7 @@ onMounted(() => { void Promise.all([load(), loadPeriods()]) })
         <el-tab-pane label="已备案" name="APPROVED" />
       </el-tabs>
       <el-form inline class="filter-form">
-        <el-form-item label="所属地区"><RegionPicker v-model="filters.regionCode" /></el-form-item>
+        <el-form-item label="所属地区"><RegionPicker v-model="filters.regionCode" any-level placeholder="选择市州或区县" /></el-form-item>
         <el-form-item v-if="filters.status === 'APPROVED'" label="调查期"><el-select v-model="filters.periodCode" clearable placeholder="全部期次" style="width:220px"><el-option v-for="item in periods" :key="item.code" :label="item.label" :value="item.code" /></el-select></el-form-item>
         <el-form-item><el-button type="primary" @click="filters.page=0; load()">查询</el-button><el-button @click="resetFilters">清除</el-button><el-button v-if="filters.status === 'APPROVED' && auth.can('PROVINCE.DATA.EXPORT')" :loading="exporting" @click="exportExcel">导出 Excel</el-button></el-form-item>
       </el-form>

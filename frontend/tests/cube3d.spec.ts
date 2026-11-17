@@ -37,7 +37,7 @@ describe('3D 数据立方体 Mock 聚合', () => {
     const top = await service.queryCube({ axes: ['province', 'industryGroup', 'year'], filters: { industryGroup: ['C'] } })
     const bottom = await service.queryCube({ axes: ['county', 'industry', 'month'], filters: { industryGroup: ['C'] } })
     const parent = top.cells[0].metrics
-    expect(parent.companies).toBe(24)
+    expect(parent.companies).toBe(55)
     expect(top.cells[0].periodCount).toBe(8)
     for (const measure of ['baseline', 'current', 'net', 'reduction'] as const) {
       expect(parent[measure]).toBe(bottom.cells.reduce((sum, cell) => sum + cell.metrics[measure]!, 0))
@@ -47,14 +47,16 @@ describe('3D 数据立方体 Mock 聚合', () => {
   })
 
   it('详情包含真实覆盖成员和聚合值，空期无样本，零建档无占比', async () => {
-    const query: CubeQuery = { axes: ['county', 'industry', 'nature'], filters: { month: ['2026-01'] } }
+    const query: CubeQuery = { axes: ['county', 'industry', 'nature'], filters: {
+      month: ['2026-01'], industryGroup: ['C'], county: ['530102'],
+    } }
     const cube = await service.queryCube(query)
     const zero = cube.cells.find(cell => cell.metrics.baseline === 0)!
     expect(zero.metrics).toEqual({ companies: 1, baseline: 0, current: 0, net: 0, reduction: 0, rate: null })
     const detail = await service.queryCellDetail({ ...query, coordinates: zero.coordinates })
     expect(detail.metrics).toEqual(zero.metrics)
     expect(detail.members.month.map(member => member.id)).toEqual(['2026-01'])
-    const emptyQuery = { ...query, filters: { month: ['2026-09'] } }
+    const emptyQuery = { ...query, filters: { ...query.filters, month: ['2026-09'] } }
     expect((await service.queryCube(emptyQuery)).cells).toEqual([])
     expect((await service.queryCellDetail({ ...emptyQuery, coordinates: zero.coordinates })).metrics.companies).toBeNull()
     expect(formatMetric('baseline', 0)).toBe('0 人')
@@ -67,5 +69,20 @@ describe('3D 数据立方体 Mock 聚合', () => {
     await expect(service.queryCube({ ...base, axes: ['city', 'county', 'quarter'] })).rejects.toMatchObject({ status: 400 })
     await expect(service.queryCube({ ...base, filters: { county: ['unknown'] } })).rejects.toMatchObject({ status: 400 })
     await expect(service.queryCellDetail({ ...base, coordinates: ['unknown', 'C', '2026-Q1'] })).rejects.toMatchObject({ status: 400 })
+  })
+
+  it('行业覆盖 20 个门类和 97 个大类，企业性质按相同备案代码下钻', async () => {
+    const { members } = await service.getMetadata()
+    expect(members.industryGroup).toHaveLength(20)
+    expect(new Set(members.industry.map(item => item.id)).size).toBe(97)
+    expect(members.natureGroup).toHaveLength(6)
+    expect(members.nature).toHaveLength(23)
+    expect((await service.queryCube(base)).members[1]).toHaveLength(20)
+    const manufacturing = await service.queryCube({ axes: ['city', 'industry', 'quarter'], filters: { industryGroup: ['C'] } })
+    expect(manufacturing.members[1]).toHaveLength(31)
+    expect(manufacturing.members[1].every(item => item.parentId === 'C')).toBe(true)
+    const domestic = await service.queryCube({ axes: ['city', 'nature', 'quarter'], filters: { natureGroup: ['100'] } })
+    expect(domestic.members[1]).toHaveLength(12)
+    expect(domestic.members[1].every(item => item.parentId === '100')).toBe(true)
   })
 })

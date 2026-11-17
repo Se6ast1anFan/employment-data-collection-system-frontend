@@ -46,7 +46,8 @@ const calendarOptions = computed<{ items: CalendarBucket[]; error?: string }>(()
   try { return { items: calendarBuckets(periods.value, grain.value) } }
   catch (cause) { return { items: [], error: (cause as Error).message } }
 })
-const compareOptions = computed(() => grain.value === 'period' ? periods.value : calendarOptions.value.items)
+const recentPeriods = computed(() => [...periods.value].reverse())
+const compareOptions = computed(() => grain.value === 'period' ? recentPeriods.value : [...calendarOptions.value.items].reverse())
 const automatic = computed(() => grain.value !== 'period' && method.value !== 'manual')
 const currentBucket = computed(() => calendarOptions.value.items.find(bucket => bucket.code === second.value))
 const referenceBucket = computed(() => {
@@ -204,11 +205,11 @@ onMounted(async () => {
         </div>
         <div class="analysis-filters">
           <el-form-item v-if="mode === 'cities'" label="调查期">
-            <el-select v-if="canReadPeriods" v-model="periodCode" placeholder="选择调查期"><el-option v-for="period in periods" :key="period.code" :label="period.label" :value="period.code" /></el-select><el-input v-else v-model.trim="periodCode" maxlength="32" placeholder="输入调查期代码" />
+            <el-select v-if="canReadPeriods" v-model="periodCode" popper-class="survey-period-dropdown" placeholder="选择调查期"><el-option v-for="period in recentPeriods" :key="period.code" :label="period.label" :value="period.code" /></el-select><el-input v-else v-model.trim="periodCode" maxlength="32" placeholder="输入调查期代码" />
           </el-form-item>
           <template v-if="mode === 'compare' && automatic">
             <el-form-item label="本期">
-              <el-select v-model="second" :placeholder="`选择${comparisonGrains[grain]}`"><el-option v-for="item in compareOptions" :key="item.code" :value="item.code" :label="item.label" /></el-select>
+              <el-select v-model="second" popper-class="survey-period-dropdown" :placeholder="`选择${comparisonGrains[grain]}`"><el-option v-for="item in compareOptions" :key="item.code" :value="item.code" :label="item.label" /></el-select>
             </el-form-item>
             <el-form-item :label="method === 'yoy' ? '基期（上年同期）' : grain === 'quarter' ? '基期（上一季度）' : '基期（上一个月）'">
               <p class="reference-period">{{ referenceBucket?.label ?? '选择本期后自动匹配' }}<span v-if="referenceBucket && !referenceBucket.periodCodes.length"> · 未配置调查期</span></p>
@@ -216,15 +217,15 @@ onMounted(async () => {
           </template>
           <template v-else-if="mode === 'compare'">
             <el-form-item :label="grain === 'period' ? '第一调查期' : '比较范围 A'">
-              <el-select v-if="canReadPeriods" v-model="first" :placeholder="`选择${comparisonGrains[grain]}`"><el-option v-for="item in compareOptions" :key="item.code" :value="item.code" :label="item.label" :disabled="item.code === second" /></el-select><el-input v-else v-model.trim="first" maxlength="32" placeholder="输入调查期代码" />
+              <el-select v-if="canReadPeriods" v-model="first" popper-class="survey-period-dropdown" :placeholder="`选择${comparisonGrains[grain]}`"><el-option v-for="item in compareOptions" :key="item.code" :value="item.code" :label="item.label" :disabled="item.code === second" /></el-select><el-input v-else v-model.trim="first" maxlength="32" placeholder="输入调查期代码" />
             </el-form-item>
             <el-form-item :label="grain === 'period' ? '第二调查期' : '比较范围 B'">
-              <el-select v-if="canReadPeriods" v-model="second" :placeholder="`选择${comparisonGrains[grain]}`"><el-option v-for="item in compareOptions" :key="item.code" :value="item.code" :label="item.label" :disabled="item.code === first" /></el-select><el-input v-else v-model.trim="second" maxlength="32" placeholder="输入调查期代码" />
+              <el-select v-if="canReadPeriods" v-model="second" popper-class="survey-period-dropdown" :placeholder="`选择${comparisonGrains[grain]}`"><el-option v-for="item in compareOptions" :key="item.code" :value="item.code" :label="item.label" :disabled="item.code === first" /></el-select><el-input v-else v-model.trim="second" maxlength="32" placeholder="输入调查期代码" />
             </el-form-item>
           </template>
           <template v-if="mode === 'trend'">
-            <el-form-item label="起始调查期"><el-select v-model="start"><el-option v-for="period in periods" :key="period.code" :value="period.code" :label="period.label" /></el-select></el-form-item>
-            <el-form-item label="结束调查期"><el-select v-model="end"><el-option v-for="period in periods" :key="period.code" :value="period.code" :label="period.label" /></el-select></el-form-item>
+            <el-form-item label="起始调查期"><el-select v-model="start" popper-class="survey-period-dropdown"><el-option v-for="period in recentPeriods" :key="period.code" :value="period.code" :label="period.label" /></el-select></el-form-item>
+            <el-form-item label="结束调查期"><el-select v-model="end" popper-class="survey-period-dropdown"><el-option v-for="period in recentPeriods" :key="period.code" :value="period.code" :label="period.label" /></el-select></el-form-item>
           </template>
           <el-form-item label="地区（含下级）"><RegionPicker v-model="filters.regionCode" any-level :disabled="busy" /></el-form-item>
           <template v-if="mode !== 'cities'">

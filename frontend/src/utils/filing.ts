@@ -9,6 +9,7 @@ export const emptyProfile = (): EnterpriseProfileFields => ({
   industryCode: null,
   mainBusiness: null,
   contactName: null,
+  contactAddress: null,
   addressParentCode: null,
   addressCode: null,
   postalCode: null,
@@ -38,13 +39,13 @@ export function validateProfile(
   const errors: Record<string, string> = {}
   const required: Array<keyof EnterpriseProfileFields> = [
     'organizationCode', 'enterpriseName', 'natureParentCode', 'natureCode', 'industryParentCode',
-    'industryCode', 'mainBusiness', 'contactName', 'addressParentCode', 'addressCode', 'postalCode',
+    'industryCode', 'mainBusiness', 'contactName', 'contactAddress', 'postalCode',
     'contactPhone', 'fax',
   ]
   const labels: Record<keyof EnterpriseProfileFields, string> = {
     organizationCode: '组织机构代码', enterpriseName: '企业名称', natureParentCode: '企业性质一级选项',
     natureCode: '企业性质二级选项', industryParentCode: '所属行业一级选项', industryCode: '所属行业二级选项',
-    mainBusiness: '主要经营业务', contactName: '联系人', addressParentCode: '联系地址一级选项',
+    mainBusiness: '主要经营业务', contactName: '联系人', contactAddress: '联系地址', addressParentCode: '联系地址一级选项',
     addressCode: '联系地址二级选项', postalCode: '邮政编码', contactPhone: '联系电话', fax: '传真', email: 'EMAIL',
   }
   if (requireAll) {
@@ -56,6 +57,7 @@ export function validateProfile(
   if (value.enterpriseName && value.enterpriseName.length > 120) errors.enterpriseName = '企业名称不能超过 120 个字符'
   if (value.mainBusiness && value.mainBusiness.length > 500) errors.mainBusiness = '主要经营业务不能超过 500 个字符'
   if (value.contactName && value.contactName.length > 80) errors.contactName = '联系人不能超过 80 个字符'
+  if (value.contactAddress && value.contactAddress.length > 255) errors.contactAddress = '联系地址不能超过 255 个字符'
   if (value.postalCode && !/^\d{6}$/.test(value.postalCode)) errors.postalCode = '邮政编码必须为 6 位数字'
   if (value.contactPhone && !/^(1[3-9]\d{9}|0\d{2,3}-\d{7,8})$/.test(value.contactPhone)) {
     errors.contactPhone = '联系电话须为 11 位手机号码或“区号-7/8 位电话号码”'

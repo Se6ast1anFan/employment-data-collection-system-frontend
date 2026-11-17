@@ -146,3 +146,7 @@ export const mockReviewProvider:ReviewProvider={
 
 
 export const managementMockState = { reports, histories, owners, periods, options }
+export function mockCityReviewPeriods(token: string) {
+  user(token, 'CITY')
+  return ok({ items: orderedPeriods(periods).map(fresh), total: periods.length })
+}

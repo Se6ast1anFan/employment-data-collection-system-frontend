@@ -1,7 +1,8 @@
 import { ApiError, request } from '@/services/api'
+import { apiMode } from '@/services/auth'
 import type { CellDetail, CubeDataService, CubeMetadata, CubeResult } from '@/types/cube3d'
 
-export const cubeDataSource = import.meta.env.VITE_CUBE_DATA_SOURCE === 'api' ? 'api' : 'mock'
+export const cubeDataSource = apiMode === 'mock' ? 'mock' : 'api'
 
 export async function createCubeService(token: string, canAnalyze: boolean): Promise<CubeDataService> {
   if (!canAnalyze) throw new ApiError(403, '当前账号没有省级分析权限')
