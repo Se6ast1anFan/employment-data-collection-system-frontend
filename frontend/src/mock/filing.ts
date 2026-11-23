@@ -23,6 +23,7 @@ interface MockEnterpriseRecord {
   status: EnterpriseProfileData['status']
   currentVersion: number
   profile: EnterpriseProfileFields | null
+  fixturePeriodCodes?: readonly string[]
   updatedAt: string | null
   submittedAt: string | null
   reviewedAt: string | null

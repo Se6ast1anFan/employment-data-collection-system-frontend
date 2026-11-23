@@ -20,6 +20,7 @@ export function seedMidtermFixtures() {
   const history = makePeriod('MOCK_V2_PREVIOUS', 'V2 历史来源期（演示）', -5)
   const ready = makePeriod(v2ReadyPeriod, 'V2 可补齐期（演示）', -4)
   const blocked = makePeriod(v2BlockedPeriod, 'V2 无来源阻止期（演示）', -3)
+  const fixturePeriodCodes = [history.code, ready.code, blocked.code]
   state.periods.push(history, ready, blocked)
   registerMockRegionPath([{ code: 'DEMO_P', name: '演示省', level: 1 }, { code: '530300', name: '演示乙市', level: 2 },
     { code: '530303', name: '演示乙市区县', level: 3 }])
@@ -35,7 +36,8 @@ export function seedMidtermFixtures() {
       natureParentCode: '100', natureCode: '111', industryParentCode: 'C', industryCode: '34' }
     registerMockEnterpriseAccount({ username, password: crypto.randomUUID(), user: { id: orgId, orgId, orgName: name, displayName: name, roleCode: 'ENTERPRISE' } })
     filings.records.set(orgId, { orgId, userId: orgId, username, orgName: name, regionCode, filingId: orgId,
-      status: 'APPROVED', currentVersion: 1, profile, updatedAt: approvedAt, submittedAt: approvedAt, reviewedAt: approvedAt, returnReason: null, versions: new Map() })
+      status: 'APPROVED', currentVersion: 1, profile, fixturePeriodCodes,
+      updatedAt: approvedAt, submittedAt: approvedAt, reviewedAt: approvedAt, returnReason: null, versions: new Map() })
     if (n === 5) continue
     for (const [index, period] of [history, ready].entries()) {
       if (index === 1 && n > 2) continue

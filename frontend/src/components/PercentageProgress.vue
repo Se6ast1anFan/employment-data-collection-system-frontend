@@ -8,8 +8,7 @@ const text = computed(() => props.value === null ? '—%' :
 
 <template>
   <div class="percentage-progress" role="progressbar" :aria-label="label"
-    :aria-valuenow="value ?? undefined" :aria-valuetext="value === null ? '暂无采样' : text"
-    :class="{ 'percentage-progress-unavailable': value === null }">
+    :aria-valuenow="value ?? undefined" :aria-valuetext="value === null ? '暂无采样' : text">
     <span class="percentage-progress-fill" :style="{ width: (value ?? 0) + '%' }" />
     <span class="percentage-progress-text">{{ text }}</span>
   </div>
@@ -25,19 +24,15 @@ const text = computed(() => props.value === null ? '—%' :
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 5px;
-  background: var(--canvas);
+  background: repeating-linear-gradient(135deg, #5e6368 0 5px, #72777c 5px 10px);
 }
-.percentage-progress-fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+.percentage-progress-fill { position: absolute; inset: 0 auto 0 0; background: var(--el-color-primary-dark-2); }
 .percentage-progress-text {
   position: relative;
-  border-radius: 3px;
-  padding-inline: 5px;
-  background: var(--surface);
-  color: var(--ink);
+  color: #fff;
   font-size: 12px;
   font-weight: 700;
   line-height: 18px;
   font-variant-numeric: tabular-nums;
 }
-.percentage-progress-unavailable .percentage-progress-text { color: var(--muted); }
 </style>

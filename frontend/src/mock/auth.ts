@@ -113,9 +113,11 @@ export function hasMockUsername(username: string): boolean {
   return accounts.some((account) => account.username === username)
 }
 
-export function registerMockEnterpriseAccount(account: MockAccount): void {
+export function registerMockAccount(account: MockAccount): void {
   accounts.push(account)
 }
+
+export const registerMockEnterpriseAccount = registerMockAccount
 
 export const roleLabels: Record<RoleCode, string> = {
   ENTERPRISE: '企业用户',

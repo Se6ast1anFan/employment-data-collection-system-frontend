@@ -24,4 +24,12 @@ window.addEventListener('auth:forbidden', () => {
   void router.replace('/403')
 })
 
-app.mount('#app')
+async function mountApp() {
+  if (import.meta.env.VITE_API_MODE === 'mock') {
+    const { seedOverviewFixtures } = await import('./mock/overviewFixtures')
+    seedOverviewFixtures()
+  }
+  app.mount('#app')
+}
+
+void mountApp()

@@ -1,5 +1,5 @@
 import { mockNationalCard } from '@/mock/national'
-import { addCoverage, emptyCoverage, mockCoverage, mockCoverageRow } from '@/mock/midtermCoverage'
+import { addCoverage, emptyCoverage, isMockEnterpriseInPeriod, mockCoverage, mockCoverageRow } from '@/mock/midtermCoverage'
 import type { Coverage, HomeState } from '@/types/midterm'
 import { getMockUserForToken, managementMockAccounts } from '@/mock/auth'
 import { getMockRegionInfo, mockCityOrgId } from '@/mock/system'
@@ -88,6 +88,7 @@ export const mockRevisionProvider: RevisionProvider = {
     }
     const counts = { pendingCity: 0, approvedCity: 0, returnedCity: 0, forwardedProvince: 0, notSubmitted: 0 }
     if (selectedPeriod) for (const orgId of ids) {
+      if (!isMockEnterpriseInPeriod(orgId, selectedPeriod.periodCode)) continue
       const status = reportState(orgId, selectedPeriod.periodCode)
       if (status === 'SUBMITTED_CITY') counts.pendingCity++
       if (status === 'RETURNED_CITY') counts.returnedCity++
@@ -143,6 +144,7 @@ export const mockRevisionProvider: RevisionProvider = {
       const data = (await mockManagementProvider.accounts({ page, size: 100, userType: 'ENTERPRISE', cityCode: q.cityCode === '530100' ? 'DEMO_C' : q.cityCode }, token)).data
       for (const account of data.items) {
         const orgId = orgIds.get(account.userId)!
+        if (!isMockEnterpriseInPeriod(orgId, period.code)) continue
         const report = state.reports.get(orgId + ':' + q.periodCode)
         const { coverage, ...attributes } = mockCoverageRow(orgId, period)
         addCoverage(coverageSummary, coverage)

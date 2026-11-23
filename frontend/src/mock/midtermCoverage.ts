@@ -16,7 +16,12 @@ export function addCoverage(sum: Coverage, row: Coverage) {
   return sum
 }
 
+export function isMockEnterpriseInPeriod(orgId: string, periodCode: string) {
+  return filings.records.get(orgId)?.fixturePeriodCodes?.includes(periodCode) ?? true
+}
+
 export function eligibleInMock(orgId: string, period: SurveyPeriod) {
+  if (!isMockEnterpriseInPeriod(orgId, period.code)) return false
   const filing = filings.records.get(orgId)
   const approvals = [...(filing?.versions.values() ?? [])].filter(item => item.result === 'APPROVED').map(item => item.reviewedAt)
   if (filing?.status === 'APPROVED') approvals.push(filing.reviewedAt)
