@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AdminOrganizationPicker from '@/components/AdminOrganizationPicker.vue'
@@ -225,12 +226,12 @@ onMounted(() => load())
               <div class="admin-filter-actions"><el-button type="primary" native-type="submit">查询</el-button><el-button @click="clear">清除</el-button></div>
             </el-form>
             <el-table :data="rows" row-key="id" empty-text="暂无匹配账号">
-              <el-table-column prop="username" label="用户名" min-width="145" />
-              <el-table-column prop="displayName" label="显示姓名" min-width="140" />
-              <el-table-column prop="org.name" label="所属组织" min-width="170" />
-              <el-table-column label="身份" width="110"><template #default="{ row }">{{ roleNames[(row as AdminUser).roleCode] }}</template></el-table-column>
-              <el-table-column label="功能角色" min-width="170"><template #default="{ row }">{{ (row as AdminUser).functionalRoles.map(role => role.name).join('、') }}</template></el-table-column>
-              <el-table-column label="状态" width="90"><template #default="{ row }"><el-tag :type="row.enabled ? 'success' : 'info'">{{ row.enabled ? '启用' : '停用' }}</el-tag></template></el-table-column>
+              <SortableTableColumn prop="username" label="用户名" min-width="145" />
+              <SortableTableColumn prop="displayName" label="显示姓名" min-width="140" />
+              <SortableTableColumn prop="org.name" label="所属组织" min-width="170" />
+              <SortableTableColumn prop="roleCode" :sort-labels="roleNames" label="身份" width="110"><template #default="{ row }">{{ roleNames[(row as AdminUser).roleCode] }}</template></SortableTableColumn>
+              <SortableTableColumn prop="functionalRoles" :sort-value="row => (row as AdminUser).functionalRoles.map(role => role.name).join('、')" label="功能角色" min-width="170"><template #default="{ row }">{{ (row as AdminUser).functionalRoles.map(role => role.name).join('、') }}</template></SortableTableColumn>
+              <SortableTableColumn prop="enabled" :sort-value="row => row.enabled ? '启用' : '停用'" label="状态" width="90"><template #default="{ row }"><el-tag :type="row.enabled ? 'success' : 'info'">{{ row.enabled ? '启用' : '停用' }}</el-tag></template></SortableTableColumn>
               <el-table-column label="操作" width="90" fixed="right"><template #default="{ row }"><el-button link type="primary" @click="read(row.id)">详情</el-button></template></el-table-column>
             </el-table>
             <el-pagination :current-page="page" :page-size="size" :total="total" :disabled="busy" layout="total,prev,pager,next" @current-change="load" />

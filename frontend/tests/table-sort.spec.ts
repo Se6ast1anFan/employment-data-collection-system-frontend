@@ -1,0 +1,48 @@
+import { mount } from '@vue/test-utils'
+import ElementPlus from 'element-plus'
+import { expect, it, vi } from 'vitest'
+import SortableTableColumn from '@/components/SortableTableColumn.vue'
+
+it('按列名循环升降序，支持中文、负数、自然编号和带时区的时间', async () => {
+  const view = mount({
+    components: { SortableTableColumn },
+    data: () => ({
+      rows: [
+        { name: '昆明企业10', current: 110, baseline: 100, submittedAt: '2026-11-21T10:30:00+08:00' },
+        { name: '保山企业3', current: 98, baseline: 100, submittedAt: '2026-11-21T03:00:00Z' },
+        { name: '昆明企业2', current: 102, baseline: 100, submittedAt: '2026-11-21T10:00:00+08:00' },
+      ],
+    }),
+    template: `<el-table :data="rows" row-key="name">
+      <el-table-column type="selection" />
+      <SortableTableColumn prop="name" label="企业名称" />
+      <SortableTableColumn prop="netChange" label="净变化" :sort-value="row => row.current - row.baseline">
+        <template #default="{ row }">{{ row.current - row.baseline }} 人</template>
+      </SortableTableColumn>
+      <SortableTableColumn prop="submittedAt" label="提交时间" />
+      <el-table-column label="操作"><template #default><button type="button">查看</button></template></el-table-column>
+    </el-table>`,
+  }, { global: { plugins: [ElementPlus] } })
+
+  const names = () => view.findAll('.el-table__body tbody tr').map(row => row.findAll('td')[1]!.text())
+  const header = (label: string) => view.get(`button[aria-label^="${label}，"]`)
+  await vi.waitFor(() => expect(view.findAll('th .table-sort-trigger')).toHaveLength(3))
+  await header('企业名称').trigger('click')
+  expect(names()).toEqual(['保山企业3', '昆明企业2', '昆明企业10'])
+  expect(header('企业名称').attributes('aria-label')).toContain('当前升序')
+  await header('企业名称').trigger('click')
+  expect(names()).toEqual(['昆明企业10', '昆明企业2', '保山企业3'])
+  await header('企业名称').trigger('click')
+  expect(names()).toEqual(['保山企业3', '昆明企业2', '昆明企业10'])
+
+  await header('净变化').trigger('click')
+  const changes = () => view.findAll('.el-table__body tbody tr').map(row => row.findAll('td')[2]!.text())
+  expect(changes()).toEqual(['-2 人', '2 人', '10 人'])
+  await header('净变化').trigger('click')
+  expect(changes()).toEqual(['10 人', '2 人', '-2 人'])
+
+  await header('提交时间').trigger('click')
+  expect(names()).toEqual(['昆明企业2', '昆明企业10', '保山企业3'])
+  expect(view.findAll('th .table-sort-trigger')).toHaveLength(3)
+  view.unmount()
+})

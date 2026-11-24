@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed } from 'vue'
 import type { NationalPreview } from '@/types/national'
 
@@ -34,10 +35,10 @@ const columns = {
         <span>{{ city.cityName }}（{{ city.cityCode }}） · {{ city.enterpriseCount }} 家 · 建档 {{ city.baselineEmploymentTotal }} 人 · 调查 {{ city.periodEmploymentTotal }} 人 · 净变化 {{ city.netChange }} 人</span>
       </template>
       <el-table :data="enterprises" row-key="reportId" empty-text="暂无企业明细">
-        <el-table-column prop="enterpriseName" label="企业" min-width="160" />
-        <el-table-column v-for="(label, key) in columns" :key="key" :label="label" min-width="114">
+        <SortableTableColumn prop="enterpriseName" label="企业" min-width="160" />
+        <SortableTableColumn :prop="key" v-for="(label, key) in columns" :key="key" :label="label" min-width="114">
           <template #default="{ row }">{{ row[key] ?? '—' }}</template>
-        </el-table-column>
+        </SortableTableColumn>
         <el-table-column label="原报表" width="105" fixed="right">
           <template #default="{ row }">
             <router-link :to="{ path: '/province/data/reports/' + encodeURIComponent(row.reportId), query: { readonly: '1' } }">只读追溯</router-link>

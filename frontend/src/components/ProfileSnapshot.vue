@@ -1,23 +1,21 @@
 <script setup lang="ts">
-import type { EnterpriseProfileFields, RegionInfo } from '@/types/filing'
-import { formatRegion } from '@/utils/filing'
+import { computed } from 'vue'
+import type { EnterpriseProfileFields, FilingProfileLabels, RegionInfo } from '@/types/filing'
+import { filingProfileRows } from '@/utils/filingPresentation'
 
-defineProps<{ profile: EnterpriseProfileFields; region: RegionInfo }>()
+const props = defineProps<{ profile: EnterpriseProfileFields; region: RegionInfo; labels?: FilingProfileLabels }>()
+const rows = computed(() => filingProfileRows(props.profile, props.region, props.labels))
 </script>
 
 <template>
   <el-descriptions :column="1" border class="profile-snapshot">
-    <el-descriptions-item label="所属地区">{{ formatRegion(region) }}</el-descriptions-item>
-    <el-descriptions-item label="组织机构代码">{{ profile.organizationCode || '—' }}</el-descriptions-item>
-    <el-descriptions-item label="企业名称">{{ profile.enterpriseName || '—' }}</el-descriptions-item>
-    <el-descriptions-item label="企业性质">{{ profile.natureParentCode }} / {{ profile.natureCode }}</el-descriptions-item>
-    <el-descriptions-item label="所属行业">{{ profile.industryParentCode }} / {{ profile.industryCode }}</el-descriptions-item>
-    <el-descriptions-item label="主要经营业务">{{ profile.mainBusiness || '—' }}</el-descriptions-item>
-    <el-descriptions-item label="联系人">{{ profile.contactName || '—' }}</el-descriptions-item>
-    <el-descriptions-item label="联系地址">{{ profile.contactAddress || [profile.addressParentCode, profile.addressCode].filter(Boolean).join(' / ') || '—' }}</el-descriptions-item>
-    <el-descriptions-item label="邮政编码">{{ profile.postalCode || '—' }}</el-descriptions-item>
-    <el-descriptions-item label="联系电话">{{ profile.contactPhone || '—' }}</el-descriptions-item>
-    <el-descriptions-item label="传真">{{ profile.fax || '—' }}</el-descriptions-item>
-    <el-descriptions-item label="EMAIL">{{ profile.email || '—' }}</el-descriptions-item>
+    <el-descriptions-item v-for="row in rows" :key="row.label" :label="row.label">
+      <span class="profile-value">{{ row.value?.trim() ? row.value : '未填写' }}</span>
+    </el-descriptions-item>
   </el-descriptions>
 </template>
+
+<style scoped>
+.profile-value { white-space: pre-wrap; overflow-wrap: anywhere; }
+.profile-snapshot :deep(.el-descriptions__label) { width: 9em; }
+</style>

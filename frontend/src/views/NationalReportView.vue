@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -269,27 +270,27 @@ onBeforeUnmount(() => { disposed = true; stopPoll() })
         <el-collapse>
           <el-collapse-item :title="`缺报待补 · 尚未覆盖 ${readiness.counts.missingCount} 家`" name="uncovered">
             <el-table :data="[...readiness.fillable, ...readiness.noRealSource]" empty-text="暂无可列出的缺报企业">
-              <el-table-column prop="enterpriseName" label="企业" min-width="160" />
-              <el-table-column prop="regionCode" label="行政区划" min-width="105" />
-              <el-table-column label="处理方式" min-width="150"><template #default="{ row }">{{ row.source ? '可代填' : '无历史来源，阻止上报' }}</template></el-table-column>
+              <SortableTableColumn prop="enterpriseName" label="企业" min-width="160" />
+              <SortableTableColumn prop="regionCode" label="行政区划" min-width="105" />
+              <SortableTableColumn prop="source" :sort-value="row => row.source ? '可代填' : '无历史来源，阻止上报'" label="处理方式" min-width="150"><template #default="{ row }">{{ row.source ? '可代填' : '无历史来源，阻止上报' }}</template></SortableTableColumn>
             </el-table>
             <p v-if="awaitingReview" class="muted">另有待审或退回 {{ awaitingReview }} 家，请在原审核页面处理。</p>
           </el-collapse-item>
         </el-collapse>
         <h3>可代填 · {{ readiness.fillable.length }} 家</h3>
         <el-table :data="readiness.fillable" empty-text="暂无可代填企业">
-          <el-table-column prop="enterpriseName" label="企业" min-width="160" />
-          <el-table-column prop="regionCode" label="行政区划" min-width="105" />
-          <el-table-column prop="source.sourcePeriodCode" label="来源期次" min-width="130" />
-          <el-table-column label="来源报表" min-width="135"><template #default="{ row }"><router-link :to="reportLink(row.source.sourceReportId)">{{ row.source.sourceReportId }}</router-link><span class="muted"> · 版本 {{ row.source.sourceCurrentVersion }}</span></template></el-table-column>
-          <el-table-column prop="source.periodEmploymentCount" label="复制人数" align="right" min-width="100" />
+          <SortableTableColumn prop="enterpriseName" label="企业" min-width="160" />
+          <SortableTableColumn prop="regionCode" label="行政区划" min-width="105" />
+          <SortableTableColumn prop="source.sourcePeriodCode" label="来源期次" min-width="130" />
+          <SortableTableColumn prop="source.sourceReportId" label="来源报表" min-width="135"><template #default="{ row }"><router-link :to="reportLink(row.source.sourceReportId)">{{ row.source.sourceReportId }}</router-link><span class="muted"> · 版本 {{ row.source.sourceCurrentVersion }}</span></template></SortableTableColumn>
+          <SortableTableColumn prop="source.periodEmploymentCount" label="复制人数" align="right" min-width="100" />
         </el-table>
         <h3>无历史来源 · {{ readiness.noRealSource.length }} 家</h3>
         <el-table :data="readiness.noRealSource" empty-text="暂无缺少历史来源的企业">
-          <el-table-column prop="enterpriseName" label="企业" min-width="160" />
-          <el-table-column prop="enterpriseOrgId" label="企业编号" min-width="115" />
-          <el-table-column prop="regionCode" label="行政区划" min-width="105" />
-          <el-table-column label="阻止原因" min-width="195"><template #default>没有可用历史真实报表</template></el-table-column>
+          <SortableTableColumn prop="enterpriseName" label="企业" min-width="160" />
+          <SortableTableColumn prop="enterpriseOrgId" label="企业编号" min-width="115" />
+          <SortableTableColumn prop="regionCode" label="行政区划" min-width="105" />
+          <SortableTableColumn prop="blockedReason" :sort-value="() => '没有可用历史真实报表'" label="阻止原因" min-width="195"><template #default>没有可用历史真实报表</template></SortableTableColumn>
         </el-table>
         <div class="form-actions">
           <el-button v-if="can('PROXY_DELETE')" :disabled="acting || !readiness.proxyItems.length" @click="action = 'revoke'">撤销未冻结代填</el-button>
@@ -301,16 +302,16 @@ onBeforeUnmount(() => { disposed = true; stopPoll() })
         <p>当前预览 {{ readiness.previewSummary.enterpriseCount }} 家（真实 {{ readiness.previewSummary.realCount }}，代填 {{ readiness.previewSummary.proxyCount }}）。</p>
         <p>建档 {{ readiness.previewSummary.baselineEmploymentTotal }} 人，调查 {{ readiness.previewSummary.periodEmploymentTotal }} 人，净变化 {{ readiness.previewSummary.netChange }} 人。</p>
         <el-table :data="[...readiness.realEnterprises, ...readiness.proxyItems]" row-key="enterpriseOrgId" empty-text="暂无可纳入预览的企业">
-          <el-table-column prop="enterpriseName" label="企业" min-width="160" />
-          <el-table-column label="填报类型" width="150"><template #default="{ row }"><el-tag :type="row.reportId ? 'success' : 'warning'">{{ row.reportId ? '真实填报 REAL' : '代填 PROXY' }}</el-tag></template></el-table-column>
-          <el-table-column prop="regionCode" label="行政区划" min-width="100" />
-          <el-table-column label="报表与来源" min-width="170"><template #default="{ row }">
+          <SortableTableColumn prop="enterpriseName" label="企业" min-width="160" />
+          <SortableTableColumn prop="reportId" :sort-value="row => row.reportId ? '真实填报' : '代填'" label="填报类型" width="150"><template #default="{ row }"><el-tag :type="row.reportId ? 'success' : 'warning'">{{ row.reportId ? '真实填报 REAL' : '代填 PROXY' }}</el-tag></template></SortableTableColumn>
+          <SortableTableColumn prop="regionCode" label="行政区划" min-width="100" />
+          <SortableTableColumn prop="sourceReportId" :sort-value="row => row.reportId || row.sourceReportId" label="报表与来源" min-width="170"><template #default="{ row }">
             <router-link :to="reportLink(row.reportId || row.sourceReportId)">{{ row.reportId || row.sourceReportId }}</router-link>
             <span v-if="row.proxySourcePeriodCode" class="muted"> · {{ row.proxySourcePeriodCode }} / 版本 {{ row.sourceCurrentVersion }}</span>
-          </template></el-table-column>
-          <el-table-column prop="baselineEmploymentCount" label="建档" width="82" align="right" />
-          <el-table-column prop="periodEmploymentCount" label="调查" width="82" align="right" />
-          <el-table-column prop="netChange" label="净变化" width="85" align="right" />
+          </template></SortableTableColumn>
+          <SortableTableColumn prop="baselineEmploymentCount" label="建档" width="82" align="right" />
+          <SortableTableColumn prop="periodEmploymentCount" label="调查" width="82" align="right" />
+          <SortableTableColumn prop="netChange" label="净变化" width="85" align="right" />
         </el-table>
         <div class="form-actions"><el-button v-if="can('BATCH_CREATE')" type="primary" :disabled="acting || !readiness.canSubmit" @click="action = 'freeze'">确认冻结并排队</el-button></div>
       </el-card>
@@ -328,12 +329,12 @@ onBeforeUnmount(() => { disposed = true; stopPoll() })
       </el-form>
       <el-alert v-if="historyError" :title="historyError" type="error" :closable="false" />
       <el-table :data="batchList" row-key="batchId" empty-text="暂无匹配批次">
-        <el-table-column prop="batchId" label="批次号" min-width="180" />
-        <el-table-column prop="periodCode" label="调查期" min-width="140" />
-        <el-table-column label="报文与接收模式" min-width="190"><template #default="{ row }">{{ formatLabel(row) }}</template></el-table-column>
-        <el-table-column label="状态" min-width="155"><template #default="{ row }">{{ statusLabels[row.status as BatchStatusV2] ?? row.status }}</template></el-table-column>
-        <el-table-column label="真实 / 代填" width="118"><template #default="{ row }">{{ row.realCount ?? row.enterpriseCount }} / {{ row.proxyCount ?? 0 }}</template></el-table-column>
-        <el-table-column label="冻结时间（北京时间）" min-width="177"><template #default="{ row }">{{ formatBeijingTime(row.createdAt) }}</template></el-table-column>
+        <SortableTableColumn prop="batchId" label="批次号" min-width="180" />
+        <SortableTableColumn prop="periodCode" label="调查期" min-width="140" />
+        <SortableTableColumn prop="payloadType" :sort-value="row => formatLabel(row as BatchSummaryV2)" label="报文与接收模式" min-width="190"><template #default="{ row }">{{ formatLabel(row) }}</template></SortableTableColumn>
+        <SortableTableColumn prop="status" :sort-labels="statusLabels" label="状态" min-width="155"><template #default="{ row }">{{ statusLabels[row.status as BatchStatusV2] ?? row.status }}</template></SortableTableColumn>
+        <SortableTableColumn prop="realCount" :sort-value="row => [row.realCount ?? row.enterpriseCount, row.proxyCount ?? 0]" label="真实 / 代填" width="118"><template #default="{ row }">{{ row.realCount ?? row.enterpriseCount }} / {{ row.proxyCount ?? 0 }}</template></SortableTableColumn>
+        <SortableTableColumn prop="createdAt" label="冻结时间（北京时间）" min-width="177"><template #default="{ row }">{{ formatBeijingTime(row.createdAt) }}</template></SortableTableColumn>
         <el-table-column label="操作" width="105" fixed="right"><template #default="{ row }"><el-button link type="primary" @click="openBatch(row.batchId)">查看批次</el-button></template></el-table-column>
       </el-table>
       <el-pagination :current-page="page" :total="total" :page-size="20" :disabled="historyBusy" layout="total,prev,pager,next" @current-change="loadHistory" />
@@ -377,10 +378,10 @@ onBeforeUnmount(() => { disposed = true; stopPoll() })
           <p v-else class="muted">暂未收到模拟端回执。</p>
           <h3>发送尝试</h3>
           <el-table :data="batch.attempts" empty-text="暂无发送尝试">
-            <el-table-column prop="attemptNo" label="序号" width="70" />
-            <el-table-column label="开始（北京时间）" min-width="163"><template #default="{ row }">{{ formatBeijingTime(row.startedAt) }}</template></el-table-column>
-            <el-table-column label="结果" min-width="100"><template #default="{ row }">{{ row.result === 'ACCEPTED' ? '处理完成' : row.result === 'FAILED' ? '失败' : '处理中' }}</template></el-table-column>
-            <el-table-column prop="errorSummary" label="错误说明" min-width="155" />
+            <SortableTableColumn prop="attemptNo" label="序号" width="70" />
+            <SortableTableColumn prop="startedAt" label="开始（北京时间）" min-width="163"><template #default="{ row }">{{ formatBeijingTime(row.startedAt) }}</template></SortableTableColumn>
+            <SortableTableColumn prop="result" :sort-value="row => row.result === 'ACCEPTED' ? '处理完成' : row.result === 'FAILED' ? '失败' : '处理中'" label="结果" min-width="100"><template #default="{ row }">{{ row.result === 'ACCEPTED' ? '处理完成' : row.result === 'FAILED' ? '失败' : '处理中' }}</template></SortableTableColumn>
+            <SortableTableColumn prop="errorSummary" label="错误说明" min-width="155" />
           </el-table>
           <h3>冻结报文</h3>
           <p class="hash">SHA-256 {{ batch.payloadSha256 }}</p>

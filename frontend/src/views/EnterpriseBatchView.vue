@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { onMounted, ref } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { reportProvider } from '@/services/report'
@@ -79,11 +80,11 @@ onMounted(refresh)
     <el-card v-loading="busy" shadow="never">
       <el-table :data="rows" row-key="periodCode" empty-text="暂无待上报报表" @selection-change="selected=$event">
         <el-table-column type="selection" :selectable="(row: Candidate) => row.canSubmit && ready && !busy" />
-        <el-table-column prop="periodLabel" label="调查期" min-width="160" />
-        <el-table-column prop="periodCode" label="期次代码" min-width="140" />
-        <el-table-column label="状态"><template #default="{ row }">{{ reportStatusLabels[row.status as keyof typeof reportStatusLabels] }}</template></el-table-column>
-        <el-table-column prop="currentVersion" label="当前版本" />
-        <el-table-column label="提交条件" min-width="170"><template #default="{ row }">{{ row.canSubmit ? '可选，提交时检查表单与版本' : blockedLabels[row.blockedReason as keyof typeof blockedLabels] || '当前不可选' }}</template></el-table-column>
+        <SortableTableColumn prop="periodLabel" label="调查期" min-width="160" />
+        <SortableTableColumn prop="periodCode" label="期次代码" min-width="140" />
+        <SortableTableColumn prop="status" :sort-labels="reportStatusLabels" label="状态"><template #default="{ row }">{{ reportStatusLabels[row.status as keyof typeof reportStatusLabels] }}</template></SortableTableColumn>
+        <SortableTableColumn prop="currentVersion" label="当前版本" />
+        <SortableTableColumn prop="canSubmit" :sort-labels="blockedLabels" :sort-value="row => row.canSubmit ? '可选，提交时检查表单与版本' : row.blockedReason || '当前不可选'" label="提交条件" min-width="170"><template #default="{ row }">{{ row.canSubmit ? '可选，提交时检查表单与版本' : blockedLabels[row.blockedReason as keyof typeof blockedLabels] || '当前不可选' }}</template></SortableTableColumn>
         <el-table-column label="单份操作"><template #default="{ row }"><router-link :to="{path:'/enterprise/report/new',query:{periodCode:row.periodCode}}">打开填报</router-link></template></el-table-column>
       </el-table>
       <div class="form-actions"><el-button v-if="auth.can('ENTERPRISE.REPORT.SUBMIT')" type="primary" :disabled="busy || !ready || !selected.length" @click="submit">批量提交（{{ selected.length }}）</el-button></div>
@@ -92,14 +93,14 @@ onMounted(refresh)
       <h2>成功 {{ result.successCount }} 条，失败 {{ result.failureCount }} 条</h2>
       <p>失败项可打开填报修正，再使用刷新后的版本重新勾选。</p>
       <el-table :data="result.items">
-        <el-table-column prop="periodCode" label="调查期" />
-        <el-table-column label="结果"><template #default="{ row }">{{ row.success ? '已提交' : '失败' }}</template></el-table-column>
-        <el-table-column label="失败原因" min-width="190"><template #default="{ row }">{{ row.reason ?? row.reasonCode ?? '—' }}</template></el-table-column>
-        <el-table-column prop="reportId" label="报表编号" />
-        <el-table-column prop="currentVersion" label="当前版本" />
-        <el-table-column prop="submissionVersion" label="提交版本" />
-        <el-table-column prop="baselineSourcePeriodCode" label="建档来源期" />
-        <el-table-column prop="baselineEmploymentCount" label="建档人数" />
+        <SortableTableColumn prop="periodCode" label="调查期" />
+        <SortableTableColumn prop="success" :sort-value="row => row.success ? '已提交' : '失败'" label="结果"><template #default="{ row }">{{ row.success ? '已提交' : '失败' }}</template></SortableTableColumn>
+        <SortableTableColumn prop="reason" :sort-value="row => row.reason ?? row.reasonCode" label="失败原因" min-width="190"><template #default="{ row }">{{ row.reason ?? row.reasonCode ?? '—' }}</template></SortableTableColumn>
+        <SortableTableColumn prop="reportId" label="报表编号" />
+        <SortableTableColumn prop="currentVersion" label="当前版本" />
+        <SortableTableColumn prop="submissionVersion" label="提交版本" />
+        <SortableTableColumn prop="baselineSourcePeriodCode" label="建档来源期" />
+        <SortableTableColumn prop="baselineEmploymentCount" label="建档人数" />
       </el-table>
     </el-card>
   </section>

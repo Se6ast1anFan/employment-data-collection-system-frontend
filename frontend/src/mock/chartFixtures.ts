@@ -59,6 +59,6 @@ export function chartDemoFacts(periodCode: string, filters: Partial<AnalysisFilt
       reportId: `${periodCode}-${enterpriseOrgId}`, submissionVersion: 1, baselineSourcePeriodCode: chartDemoPeriods[previousIndex]?.code ?? null,
       baselineEmploymentCount, periodEmploymentCount, netChange, changePercent: roundedPercent(netChange, baselineEmploymentCount),
       changeDirection: netChange > 0 ? 'INCREASE' : netChange < 0 ? 'DECREASE' : 'UNCHANGED' }
-    return [{ report, filingSource }]
+    return [{ report, filingSource, districtCode }]
   })
 }

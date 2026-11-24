@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import PercentageProgress from '@/components/PercentageProgress.vue'
 import { getAdmin } from '@/services/admin'
@@ -81,16 +82,16 @@ onBeforeUnmount(() => { clearInterval(timer); controller?.abort() })
         <h2>服务检查</h2>
         <p class="muted">进度条表示本次检查结果。正常为 100%，故障为 0%，无法判定时显示 —%。</p>
         <el-table :data="services">
-          <el-table-column prop="label" label="服务" min-width="135" />
-          <el-table-column label="本次检查结果" min-width="145"><template #default="{ row }">
+          <SortableTableColumn prop="label" label="服务" min-width="135" />
+          <SortableTableColumn prop="percent" :sort-value="row => checkPercent[(row as Check).status]" label="本次检查结果" min-width="145"><template #default="{ row }">
             <PercentageProgress :label="row.label + '检查结果'" :value="checkPercent[(row as Check).status]" />
-          </template></el-table-column>
-          <el-table-column label="状态" width="112"><template #default="{ row }">
+          </template></SortableTableColumn>
+          <SortableTableColumn prop="status" :sort-labels="statusLabels" label="状态" width="112"><template #default="{ row }">
             <el-tag :type="statusTypes[(row as Check).status]">{{ statusLabels[(row as Check).status] }}</el-tag>
-          </template></el-table-column>
-          <el-table-column label="版本" min-width="120"><template #default="{ row }">{{ row.version || '—' }}</template></el-table-column>
-          <el-table-column label="启动时间" min-width="170"><template #default="{ row }">{{ formatBeijingTime(row.startedAt) }}</template></el-table-column>
-          <el-table-column label="最近检查时间" min-width="170"><template #default="{ row }">{{ formatBeijingTime(row.checkedAt) }}</template></el-table-column>
+          </template></SortableTableColumn>
+          <SortableTableColumn prop="version" label="版本" min-width="120"><template #default="{ row }">{{ row.version || '—' }}</template></SortableTableColumn>
+          <SortableTableColumn prop="startedAt" label="启动时间" min-width="170"><template #default="{ row }">{{ formatBeijingTime(row.startedAt) }}</template></SortableTableColumn>
+          <SortableTableColumn prop="checkedAt" label="最近检查时间" min-width="170"><template #default="{ row }">{{ formatBeijingTime(row.checkedAt) }}</template></SortableTableColumn>
         </el-table>
       </template>
       <el-empty v-else-if="!busy" description="暂无采样，可点击刷新监控重试" />

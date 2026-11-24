@@ -1,4 +1,4 @@
-import { standardIndustries, standardNatures } from '@/mock/filingDictionaries'
+import { standardIndustries, standardNatures } from '@/utils/filingDictionaries'
 import { ApiError } from '@/services/api'
 import { roundedPercent } from '@/utils/week6'
 import { familyOf, type CubeDataService, type CubeMetadata, type CubeQuery, type Level, type Metrics } from '@/types/cube3d'

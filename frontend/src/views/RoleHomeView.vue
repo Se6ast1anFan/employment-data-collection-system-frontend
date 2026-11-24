@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { revisionProvider as api } from '@/services/revision'
@@ -192,9 +193,9 @@ onMounted(async () => {
           </el-button>
           <el-table :data="hideCompletedCities ? incompleteCityRows : cityRows"
             :empty-text="hideCompletedCities && completedCityCount ? '本期城市均已报齐，可点击显示查看' : '暂无各市上报记录'">
-            <el-table-column label="城市" min-width="145"><template #default="{ row }"><router-link v-if="selected" :to="{path:'/province/enterprise-progress',query:{periodCode:selected.periodCode,cityCode:row.cityCode}}">{{ row.cityName }}</router-link><span v-else>{{ row.cityName }}</span></template></el-table-column>
-            <el-table-column label="应报企业" align="right" min-width="100"><template #default="{ row }">{{ row.realSubmittedCount === undefined ? '—' : row.eligibleEnterpriseCount }}</template></el-table-column>
-            <el-table-column label="本期覆盖" min-width="285"><template #default="{ row }"><CoverageMeter :counts="row" /></template></el-table-column>
+            <SortableTableColumn prop="cityName" label="城市" min-width="145"><template #default="{ row }"><router-link v-if="selected" :to="{path:'/province/enterprise-progress',query:{periodCode:selected.periodCode,cityCode:row.cityCode}}">{{ row.cityName }}</router-link><span v-else>{{ row.cityName }}</span></template></SortableTableColumn>
+            <SortableTableColumn prop="eligibleEnterpriseCount" :sort-value="row => row.realSubmittedCount === undefined ? null : row.eligibleEnterpriseCount" label="应报企业" align="right" min-width="100"><template #default="{ row }">{{ row.realSubmittedCount === undefined ? '—' : row.eligibleEnterpriseCount }}</template></SortableTableColumn>
+            <SortableTableColumn prop="coverage" :sort-value="row => row.eligibleEnterpriseCount > 0 ? row.realSubmittedCount / row.eligibleEnterpriseCount : null" label="本期覆盖" min-width="285"><template #default="{ row }"><CoverageMeter :counts="row" /></template></SortableTableColumn>
           </el-table>
         </div>
         <div class="overview-links">

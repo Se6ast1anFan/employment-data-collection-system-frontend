@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, ref, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { previewPeriodYear, createPeriodYear } from '@/services/periodYear'
@@ -55,13 +56,13 @@ async function run(create: boolean) {
     <template v-if="preview">
       <p v-if="!result">将创建 {{ preview.createdCount }} 期，已存在 {{ preview.existingCount }} 期，冲突 {{ conflicts.length || preview.conflictCount }} 期。</p>
       <el-table :data="rows" row-key="periodCode" max-height="440">
-        <el-table-column prop="periodLabel" label="月度调查期" min-width="155" />
-        <el-table-column label="统计范围（北京时间）" min-width="210"><template #default="{ row }">{{ formatBeijingTime(row.startAt) }} 至 {{ formatBeijingTime(row.endExclusiveAt) }}</template></el-table-column>
-        <el-table-column label="填报窗口（北京时间）" min-width="210"><template #default="{ row }">{{ formatBeijingTime(row.openAt) }} 至 {{ formatBeijingTime(row.closeAt) }}</template></el-table-column>
-        <el-table-column label="预览结果" min-width="155"><template #default="{ row }">
+        <SortableTableColumn prop="periodLabel" label="月度调查期" min-width="155" />
+        <SortableTableColumn prop="startAt" label="统计范围（北京时间）" min-width="210"><template #default="{ row }">{{ formatBeijingTime(row.startAt) }} 至 {{ formatBeijingTime(row.endExclusiveAt) }}</template></SortableTableColumn>
+        <SortableTableColumn prop="openAt" label="填报窗口（北京时间）" min-width="210"><template #default="{ row }">{{ formatBeijingTime(row.openAt) }} 至 {{ formatBeijingTime(row.closeAt) }}</template></SortableTableColumn>
+        <SortableTableColumn prop="disposition" :sort-labels="dispositions" label="预览结果" min-width="155"><template #default="{ row }">
           <el-tag :type="row.disposition === 'CONFLICT' ? 'danger' : row.disposition === 'EXISTING' ? 'info' : 'success'">{{ dispositions[row.disposition as YearMonth['disposition']] }}</el-tag>
           <div v-if="row.conflictReason" class="muted">{{ row.conflictReason === 'CODE_BOUNDARY_MISMATCH' ? '同代码的时间边界不同' : '与其他真实期次重叠' }}</div>
-        </template></el-table-column>
+        </template></SortableTableColumn>
       </el-table>
     </template>
     <template #footer>

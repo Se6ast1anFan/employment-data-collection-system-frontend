@@ -76,6 +76,14 @@ export interface EnterpriseProfileData {
   updatedAt: string | null
 }
 
+export interface FilingProfileLabels {
+  natureParentName?: string | null
+  natureName?: string | null
+  industryParentName?: string | null
+  industryName?: string | null
+  addressName?: string | null
+}
+
 export interface FilingHistoryItem {
   version: number
   result: FilingResult
@@ -112,6 +120,7 @@ export interface FilingVersionData {
   version: number
   result: FilingResult
   profile: EnterpriseProfileFields
+  profileLabels?: FilingProfileLabels
   region: RegionInfo
   submittedAt: string
   reviewedAt: string | null
@@ -162,6 +171,7 @@ export interface FilingDetailData {
   currentVersion: number
   region: RegionInfo
   profile: EnterpriseProfileFields
+  profileLabels?: FilingProfileLabels
   submittedAt: string
   reviewedAt: string | null
   returnReason: string | null

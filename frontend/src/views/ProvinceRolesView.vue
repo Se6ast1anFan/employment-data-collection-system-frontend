@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { roleNames } from '@/config/navigation'
 import { getAdmin } from '@/services/admin'
 import { useAuthStore } from '@/stores/auth'
-import { adminError } from '@/utils/admin'
+import { adminError, groupRolePermissions } from '@/utils/admin'
 import type { AdminRole, AdminUser, Permission, RoleQuery } from '@/types/admin'
 import type { RoleCode } from '@/types/api'
 
@@ -39,15 +40,7 @@ const userBusy = ref(false)
 const userError = ref('')
 let userRequest = 0
 
-const permissionGroups = computed(() => {
-  const groups = new Map<string, Permission[]>()
-  for (const permission of catalog.value) {
-    if (permission.level !== form.level) continue
-    if (!groups.has(permission.feature)) groups.set(permission.feature, [])
-    groups.get(permission.feature)!.push(permission)
-  }
-  return [...groups]
-})
+const permissionGroups = computed(() => groupRolePermissions(catalog.value, form.level))
 const permissionNames = computed(() => new Map(catalog.value.map(p => [p.code, p.name])))
 
 async function load(target = page.value) {
@@ -179,12 +172,12 @@ onMounted(() => load())
         <div class="admin-filter-actions"><el-button type="primary" native-type="submit">查询</el-button><el-button @click="clear">清除</el-button></div>
       </el-form>
       <el-table :data="rows" row-key="id" empty-text="暂无匹配角色">
-        <el-table-column prop="name" label="角色名称" min-width="160" />
-        <el-table-column label="身份层级" min-width="110"><template #default="{ row }">{{ roleNames[(row as AdminRole).level] }}</template></el-table-column>
-        <el-table-column prop="assignedUserCount" label="使用账号数" min-width="110" />
-        <el-table-column label="保护状态" min-width="220"><template #default="{ row }">
+        <SortableTableColumn prop="name" label="角色名称" min-width="160" />
+        <SortableTableColumn prop="level" :sort-labels="roleNames" label="身份层级" min-width="110"><template #default="{ row }">{{ roleNames[(row as AdminRole).level] }}</template></SortableTableColumn>
+        <SortableTableColumn prop="assignedUserCount" label="使用账号数" min-width="110" />
+        <SortableTableColumn prop="systemProtected" :sort-value="row => row.systemProtected ? '系统默认' : '自定义'" label="保护状态" min-width="220"><template #default="{ row }">
           <el-tag v-if="row.systemProtected" type="info">系统默认，不能修改或删除</el-tag><span v-else>自定义</span>
-        </template></el-table-column>
+        </template></SortableTableColumn>
         <el-table-column label="操作" width="90" fixed="right"><template #default="{ row }"><el-button link type="primary" @click="read(row.id)">详情</el-button></template></el-table-column>
       </el-table>
       <el-pagination :current-page="page" :page-size="size" :total="total" :disabled="busy" layout="total,prev,pager,next" @current-change="load" />
@@ -204,10 +197,10 @@ onMounted(() => load())
           <h3>已分配账号</h3>
           <el-alert v-if="userError" :title="userError" type="error" :closable="false" />
           <el-table :data="assignedUsers" v-loading="userBusy" empty-text="暂无已分配账号">
-            <el-table-column prop="username" label="用户名" min-width="125" />
-            <el-table-column prop="displayName" label="显示姓名" min-width="120" />
-            <el-table-column prop="org.name" label="所属组织" min-width="140" />
-            <el-table-column label="状态" width="80"><template #default="{ row }">{{ row.enabled ? '启用' : '停用' }}</template></el-table-column>
+            <SortableTableColumn prop="username" label="用户名" min-width="125" />
+            <SortableTableColumn prop="displayName" label="显示姓名" min-width="120" />
+            <SortableTableColumn prop="org.name" label="所属组织" min-width="140" />
+            <SortableTableColumn prop="enabled" :sort-value="row => row.enabled ? '启用' : '停用'" label="状态" width="80"><template #default="{ row }">{{ row.enabled ? '启用' : '停用' }}</template></SortableTableColumn>
           </el-table>
           <el-pagination :current-page="userPage" :page-size="size" :total="userTotal" :disabled="userBusy" layout="total,prev,pager,next" @current-change="loadUsers" />
         </template>
@@ -220,12 +213,17 @@ onMounted(() => load())
             <el-option v-for="(label, key) in roleNames" :key="key" :label="label" :value="key" />
           </el-select>
         </el-form-item>
-        <el-checkbox-group v-model="form.permissionCodes" aria-label="功能权限">
-          <fieldset v-for="[feature, permissions] in permissionGroups" :key="feature" class="admin-fieldset">
-            <legend>{{ feature }}</legend>
-            <el-checkbox v-for="permission in permissions" :key="permission.code" :value="permission.code">{{ permission.operation }}</el-checkbox>
-          </fieldset>
+        <el-checkbox-group v-if="permissionGroups.length" v-model="form.permissionCodes" class="permission-groups" aria-label="功能权限">
+          <div v-for="group in permissionGroups" :key="group.key" class="permission-group" role="group" :aria-label="group.title">
+            <h3>{{ group.title }}</h3>
+            <div class="permission-actions">
+              <el-checkbox v-for="permission in group.permissions" :key="permission.code" :value="permission.code">
+                {{ permission.operation?.trim() || permission.name?.trim() || '未提供操作说明' }}
+              </el-checkbox>
+            </div>
+          </div>
         </el-checkbox-group>
+        <p v-else-if="!saving && !dialogError" class="muted">当前身份层级暂无可选权限。</p>
       </el-form>
       <template v-if="dialog === 'delete' && selected">
         <p v-if="!selected.assignedUserCount">当前无账号使用此角色。删除后角色名称仍会保留。</p>
@@ -256,3 +254,22 @@ onMounted(() => load())
     </el-dialog>
   </section>
 </template>
+
+<style scoped>
+.permission-groups { display: grid; gap: 8px; max-height: min(50dvh, 540px); overflow-y: auto; }
+.permission-group {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) minmax(0, 3fr);
+  align-items: baseline;
+  gap: 4px 14px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 8px 12px;
+}
+.permission-group h3 { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.4; }
+.permission-actions { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.permission-actions :deep(.el-checkbox) { height: auto; min-height: 28px; margin: 0; white-space: normal; }
+@media (max-width: 560px) {
+  .permission-group { grid-template-columns: minmax(0, 1fr); }
+}
+</style>

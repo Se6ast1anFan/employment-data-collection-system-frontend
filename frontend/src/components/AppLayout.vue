@@ -5,6 +5,7 @@ import { Expand, Fold, Menu, SwitchButton } from '@element-plus/icons-vue'
 
 import { getMenusForRole, pagePermissions, roleNames } from '@/config/navigation'
 import { useAuthStore } from '@/stores/auth'
+import PageBackButton from '@/components/PageBackButton.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -13,6 +14,12 @@ const menuOpen = ref(false)
 const desktopCollapsed = ref(false)
 const menuToggle = ref<HTMLButtonElement>()
 const navigation = ref<HTMLElement>()
+const retainedViews = ['ProvinceProgressView', 'ProvinceAccountsView', 'ProvinceSummaryView', 'ProvinceAnalysisView']
+const retainedPaths = ['/province/enterprise-progress', '/province/accounts', '/province/summary', '/province/analysis']
+const retainedKey = computed(() => retainedPaths.includes(route.path)
+  ? `${route.fullPath}:${router.options.history.state.position ?? ''}`
+  : undefined)
+const sessionKey = computed(() => JSON.stringify([auth.token, auth.user?.orgId, auth.user?.permissions]))
 
 const role = computed(() => auth.user?.roleCode)
 const menus = computed(() => role.value ? getMenusForRole(role.value).filter(item => auth.can(pagePermissions[item.path])) : [])
@@ -81,6 +88,7 @@ function logout() {
         <button ref="menuToggle" type="button" class="nav-toggle" :aria-expanded="menuOpen" aria-controls="role-navigation" @click="toggleMenu">
           <el-icon aria-hidden="true"><Menu /></el-icon> 菜单
         </button>
+        <PageBackButton />
         <span class="header-title">{{ route.meta.title }}</span>
       </div>
       <div class="header-user">
@@ -103,6 +111,12 @@ function logout() {
         </div>
       </nav>
     </aside>
-    <main class="app-content"><router-view /></main>
+    <main class="app-content">
+      <RouterView v-slot="{ Component }">
+        <KeepAlive :key="sessionKey" :include="retainedViews" :max="12">
+          <component :is="Component" :key="retainedKey" />
+        </KeepAlive>
+      </RouterView>
+    </main>
   </div>
 </template>

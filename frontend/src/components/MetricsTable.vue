@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed } from 'vue'
 import type { SixMetrics } from '@/types/week6'
 import { calendarMetricChange } from '@/utils/calendarAnalysis'
@@ -45,22 +46,22 @@ function metricText(row: MetricRow, key: typeof metricDefinitions[number]['key']
 
 <template>
   <el-table :data="tableRows" empty-text="暂无分析结果" :row-class-name="rowClassName">
-    <el-table-column :label="calendar ? '比较范围' : '调查期'" min-width="150">
+    <SortableTableColumn prop="periodLabel" :sort-value="row => row.periodLabel || row.periodCode" :label="calendar ? '比较范围' : '调查期'" min-width="150">
       <template #default="{ row }">{{ row.periodLabel || row.periodCode }}<span v-if="row.hasSample === false">（{{ row.periodCount === 0 ? '未配置调查期' : '无样本' }}）</span></template>
-    </el-table-column>
-    <el-table-column v-if="calendar" label="纳入 / 有样本期数" align="right" min-width="145">
+    </SortableTableColumn>
+    <SortableTableColumn prop="periodCount" :sort-value="row => [row.periodCount, row.samplePeriodCount]" v-if="calendar" label="纳入 / 有样本期数" align="right" min-width="145">
       <template #default="{ row }">{{ row.change ? '—' : `${row.periodCount} / ${row.samplePeriodCount}` }}</template>
-    </el-table-column>
-    <el-table-column v-else prop="periodCode" label="期次代码" min-width="140" />
-    <el-table-column v-for="metric in metricDefinitions" :key="metric.key" :label="`${metric.label}（${calendar && metric.unit === '人' ? '人次' : metric.unit}）`" min-width="150" align="right">
-      <template #default="{ row }">{{ metricText(row, metric.key) }}</template>
-    </el-table-column>
-    <el-table-column v-if="!calendar" label="备案版本来源（企业数）" min-width="260">
+    </SortableTableColumn>
+    <SortableTableColumn v-else prop="periodCode" label="期次代码" min-width="140" />
+    <SortableTableColumn :prop="'metrics.' + metric.key" v-for="metric in metricDefinitions" :key="metric.key" :label="`${metric.label}（${calendar && metric.unit === '人' ? '人次' : metric.unit}）`" min-width="150" align="right">
+      <template #default="{ row }">{{ metricText(row as MetricRow, metric.key) }}</template>
+    </SortableTableColumn>
+    <SortableTableColumn prop="filingSourceCounts" :sort-value="row => [row.metrics?.filingSourceCounts.SNAPSHOT_VERSION, row.metrics?.filingSourceCounts.CURRENT_FALLBACK, row.metrics?.filingSourceCounts.UNAVAILABLE]" v-if="!calendar" label="备案版本来源（企业数）" min-width="260">
       <template #default="{ row }">
         <span v-if="row.metrics?.filingSourceCounts">冻结版本 {{ row.metrics.filingSourceCounts.SNAPSHOT_VERSION }} · 当前回退 {{ row.metrics.filingSourceCounts.CURRENT_FALLBACK }} · 不可用 {{ row.metrics.filingSourceCounts.UNAVAILABLE }}</span>
         <span v-else>—</span>
       </template>
-    </el-table-column>
+    </SortableTableColumn>
   </el-table>
   <p v-if="relativeLabel" class="muted">增幅按差额 ÷ 基期值计算。基期值非正数时仅显示差额，岗位变化占比的差额用百分点表示。</p>
 </template>

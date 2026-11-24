@@ -58,3 +58,13 @@ const realFilingProvider: FilingProvider = {
 }
 
 export const filingProvider: FilingProvider = apiMode === 'mock' ? mockFilingProvider : realFilingProvider
+
+export async function findApprovedFilingId(orgId: string, token: string) {
+  // 旧版列表没有企业 ID 筛选，按稳定的 orgId 逐页匹配。
+  for (let page = 0; ; page++) {
+    const { data } = await filingProvider.listFilings({ status: 'APPROVED', page, size: 100 }, token)
+    const match = data.items.find(item => item.orgId === orgId)
+    if (match) return match.filingId
+    if (!data.items.length || (data.page + 1) * data.size >= data.total) return undefined
+  }
+}

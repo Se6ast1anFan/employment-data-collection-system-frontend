@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { chartAnalysisProvider as api, compareCalendar, listChartPeriods } from '@/services/calendarAnalysis'
@@ -35,6 +36,8 @@ const chartMode = ref<'bar' | 'line'>('bar')
 const metric = ref<typeof metricDefinitions[number]['key']>('periodEmploymentTotal')
 const currentMetric = computed(() => metricDefinitions.find(item => item.key === metric.value)!)
 const currentUnit = computed(() => grain.value !== 'period' && currentMetric.value.unit === '人' ? '人次' : currentMetric.value.unit)
+const trendMetric = ref<typeof metricDefinitions[number]['key']>('changePercent')
+const currentTrendMetric = computed(() => metricDefinitions.find(item => item.key === trendMetric.value)!)
 const periodNames = computed(() => new Map(periods.value.map(period => [period.code, period.label])))
 
 function labelFor(period: { periodCode: string; periodLabel?: string }) {
@@ -77,7 +80,9 @@ const relativeSummary = computed(() => {
     label: methodLabel,
   }
 })
-const trendPoints = computed(() => trendRows.value.map(row => ({ label: row.periodLabel, value: row.hasSample ? row.metrics?.changePercent ?? null : null })))
+const trendPoints = computed(() => trendRows.value.map(row => ({
+  label: row.periodLabel, value: row.hasSample ? row.metrics?.[trendMetric.value] ?? null : null,
+})))
 const filterLabels: Record<keyof AnalysisFilters, string> = {
   enterpriseOrgId: '企业编号', regionCode: '地区', natureParentCode: '性质父级', natureCode: '性质子级', industryParentCode: '行业父级', industryCode: '行业子级',
 }
@@ -249,9 +254,17 @@ onMounted(async () => {
         <el-empty v-if="cities.empty" description="本期本范围没有合格样本，不绘制饼图" />
         <CityShareChart v-else :data="cities" />
         <el-table :data="cities.cities" empty-text="暂无城市样本">
-          <el-table-column prop="cityName" label="城市" />
-          <el-table-column prop="enterpriseCount" label="企业数（家）" align="right" />
-          <el-table-column label="企业占比" align="right"><template #default="{ row }">{{ percentText(row.sharePercent) }}</template></el-table-column>
+          <SortableTableColumn prop="cityName" label="城市">
+            <template #default="{ row }">
+              <RouterLink v-if="row.cityRegionCode && auth.can('PROVINCE.DATA.READ')" :to="{
+                path: '/province/summary',
+                query: { periodCode: cities.periodCode, cityCode: row.cityRegionCode },
+              }">{{ row.cityName }}</RouterLink>
+              <span v-else>{{ row.cityName }}</span>
+            </template>
+          </SortableTableColumn>
+          <SortableTableColumn prop="enterpriseCount" label="企业数（家）" align="right" />
+          <SortableTableColumn prop="sharePercent" label="企业占比" align="right"><template #default="{ row }">{{ percentText(row.sharePercent) }}</template></SortableTableColumn>
         </el-table>
       </template>
       <template v-else-if="mode === 'compare' && comparisonRows.length">
@@ -278,9 +291,18 @@ onMounted(async () => {
         <p v-if="grain !== 'period'" class="muted">备案来源计数请查看单调查期对比。日历汇总的岗位数为累计人次，变化占比按汇总后的净变化除以建档岗位计算。</p>
       </template>
       <template v-else-if="mode === 'trend' && trend">
-        <h2>连续调查期岗位变化占比</h2>
-        <p class="result-context">样本条件 {{ filterText(trend.filters) }}。</p>
-        <AnalysisChart :points="trendPoints" unit="%" title="岗位变化占比趋势" mode="line" />
+        <div class="analysis-result-heading">
+          <div>
+            <h2>连续调查期六项指标</h2>
+            <p class="result-context">样本条件 {{ filterText(trend.filters) }}。</p>
+          </div>
+          <div class="chart-controls">
+            <el-select v-model="trendMetric" aria-label="趋势指标">
+              <el-option v-for="item in metricDefinitions" :key="item.key" :value="item.key" :label="item.label" />
+            </el-select>
+          </div>
+        </div>
+        <AnalysisChart :points="trendPoints" :unit="currentTrendMetric.unit" :title="`${currentTrendMetric.label}趋势`" mode="line" />
         <MetricsTable :rows="trendRows" />
       </template>
       <el-empty v-else :description="mode === 'compare' ? '选择比较粒度和两个比较范围后查询' : '请选择调查期并查询'" />

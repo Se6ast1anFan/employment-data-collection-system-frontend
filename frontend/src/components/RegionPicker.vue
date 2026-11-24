@@ -4,7 +4,7 @@ import { systemProvider } from '@/services/system'
 import { ElMessage } from 'element-plus'
 
 const props = defineProps<{ modelValue?: string | null; disabled?: boolean; placeholder?: string; anyLevel?: boolean; selectLevel?: number }>()
-const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>()
+const emit = defineEmits<{ 'update:modelValue': [value: string | null]; 'region-level': [level: number | undefined] }>()
 const auth = useAuthStore()
 
 interface RegionOption {
@@ -18,6 +18,7 @@ function update(value: unknown) {
   const code = typeof value === 'string' ? value : null
   if(code && props.selectLevel && levels.get(code)!==props.selectLevel){ElMessage.warning(props.selectLevel===2?'请选择市级地区':'请选择县区级地区');return}
   emit('update:modelValue',code)
+  emit('region-level', code ? levels.get(code) : undefined)
 }
 const cascaderProps = {
   emitPath: false,

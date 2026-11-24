@@ -1,5 +1,5 @@
 import { getMockUserForToken, hasMockUsername, registerMockEnterpriseAccount } from '@/mock/auth'
-import { standardIndustries, standardNatures } from '@/mock/filingDictionaries'
+import { standardIndustries, standardNatures } from '@/utils/filingDictionaries'
 import { getMockRegionInfo } from '@/mock/system'
 import { ApiError } from '@/services/api'
 import type { ApiResponse, CurrentUser } from '@/types/api'

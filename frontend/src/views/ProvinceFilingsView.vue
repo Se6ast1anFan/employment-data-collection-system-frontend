@@ -1,16 +1,21 @@
 <script setup lang="ts">
+import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 import ProfileSnapshot from '@/components/ProfileSnapshot.vue'
 import RegionPicker from '@/components/RegionPicker.vue'
 import { ApiError } from '@/services/api'
-import { filingProvider } from '@/services/filing'
+import { getAdmin } from '@/services/admin'
+import { filingProvider, findApprovedFilingId } from '@/services/filing'
 import { useAuthStore } from '@/stores/auth'
 import type { FilingDetailData, FilingListData, FilingVersionData, Period } from '@/types/filing'
 import { filingResultLabels, filingStatusLabels, formatBeijingTime, formatRegion } from '@/utils/filing'
 
 const auth = useAuthStore()
+const route = useRoute()
+const router = useRouter()
 const loading = ref(false)
 const detailLoading = ref(false)
 const reviewing = ref(false)
@@ -24,8 +29,9 @@ const snapshotVisible = ref(false)
 const returnVisible = ref(false)
 const returnReason = ref('')
 const returnError = ref('')
+let detailRequest = 0
 const filters = reactive({
-  status: 'PENDING' as 'PENDING' | 'APPROVED', regionCode: null as string | null,
+  status: (route.query.tab === 'approved' ? 'APPROVED' : 'PENDING') as 'PENDING' | 'APPROVED', regionCode: null as string | null,
   periodCode: null as string | null, page: 0, size: 20,
 })
 const currentPage = computed({
@@ -51,12 +57,50 @@ async function loadPeriods() {
   catch (error) { ElMessage.error(error instanceof Error ? error.message : '调查期加载失败') }
 }
 
-async function openDetail(filingId: string) {
+async function openDetail(filingId?: string, linked?: { orgId?: string; accountId?: string }) {
+  const request = ++detailRequest
+  const token = auth.token!
   detailVisible.value = true
   detailLoading.value = true
-  try { detail.value = (await filingProvider.getProvinceFiling(filingId, auth.token!)).data }
-  catch (error) { detailVisible.value = false; ElMessage.error(error instanceof Error ? error.message : '备案详情加载失败') }
-  finally { detailLoading.value = false }
+  detail.value = null
+  try {
+    let orgId = linked?.orgId
+    if (!filingId && !orgId && linked?.accountId) {
+      if (!auth.can('PROVINCE.USER.READ')) throw new Error('当前账号无法通过账号编号定位备案，请在已备案列表中查询。')
+      const { data: user } = await (await getAdmin()).user(linked.accountId, token)
+      if (user.roleCode === 'ENTERPRISE') orgId = user.org.id
+    }
+    const id = filingId ?? (orgId ? await findApprovedFilingId(orgId, token) : undefined)
+    if (request !== detailRequest) return
+    if (!id) {
+      ElMessage.info('该企业尚未完成备案')
+      detailVisible.value = false
+      return
+    }
+    const { data: result } = await filingProvider.getProvinceFiling(id, token)
+    if (request !== detailRequest) return
+    if (linked && (result.status !== 'APPROVED' || (orgId && result.orgId !== orgId))) {
+      ElMessage.info('该企业当前没有可查看的已备案详情')
+      detailVisible.value = false
+      return
+    }
+    detail.value = result
+  } catch (error) {
+    if (request !== detailRequest) return
+    detailVisible.value = false
+    ElMessage.error(error instanceof Error ? error.message : '备案详情加载失败')
+  } finally {
+    if (request === detailRequest) detailLoading.value = false
+  }
+}
+
+function closeDetail() {
+  ++detailRequest
+  detailLoading.value = false
+  if (route.path !== '/province/filings' || route.query.tab !== 'approved') return
+  if (route.query.filingId || route.query.enterpriseOrgId || route.query.accountId) {
+    void router.replace({ query: { ...route.query, filingId: undefined, enterpriseOrgId: undefined, accountId: undefined } })
+  }
 }
 
 async function showVersion(version: number) {
@@ -141,6 +185,18 @@ watch(() => filters.status, () => {
   void load()
 })
 
+watch(() => [route.query.tab, route.query.filingId, route.query.enterpriseOrgId, route.query.accountId] as const,
+  ([tab, filingId, orgId, accountId]) => {
+    if (tab !== 'approved') return
+    filters.status = 'APPROVED'
+    if ([filingId, orgId, accountId].some(value => typeof value === 'string' && value)) {
+      void openDetail(typeof filingId === 'string' && filingId ? filingId : undefined, {
+        orgId: typeof orgId === 'string' ? orgId : undefined,
+        accountId: typeof accountId === 'string' ? accountId : undefined,
+      })
+    }
+  }, { immediate: true })
+
 onMounted(() => { void Promise.all([load(), loadPeriods()]) })
 </script>
 
@@ -159,18 +215,18 @@ onMounted(() => { void Promise.all([load(), loadPeriods()]) })
       </el-form>
       <el-alert v-if="filters.status === 'APPROVED'" title="调查期仅用于“截至期末已备案”筛选，不表示企业参与该期报送。" type="info" :closable="false" />
       <el-table v-loading="loading" :data="data?.items" empty-text="暂无符合条件的备案记录">
-        <el-table-column prop="enterpriseName" label="企业名称" min-width="180" />
-        <el-table-column prop="organizationCode" label="组织机构代码" width="150" />
-        <el-table-column label="所属地区" min-width="180"><template #default="scope">{{ formatRegion(scope.row.region) }}</template></el-table-column>
-        <el-table-column label="版本" width="80"><template #default="scope">v{{ scope.row.currentVersion }}</template></el-table-column>
-        <el-table-column label="提交时间" width="180"><template #default="scope">{{ formatBeijingTime(scope.row.submittedAt) }}</template></el-table-column>
-        <el-table-column v-if="filters.status === 'APPROVED'" label="通过时间" width="180"><template #default="scope">{{ formatBeijingTime(scope.row.reviewedAt) }}</template></el-table-column>
+        <SortableTableColumn prop="enterpriseName" label="企业名称" min-width="180" />
+        <SortableTableColumn prop="organizationCode" label="组织机构代码" width="150" />
+        <SortableTableColumn prop="region" :sort-value="row => formatRegion(row.region)" label="所属地区" min-width="180"><template #default="scope">{{ formatRegion(scope.row.region) }}</template></SortableTableColumn>
+        <SortableTableColumn prop="currentVersion" label="版本" width="80"><template #default="scope">v{{ scope.row.currentVersion }}</template></SortableTableColumn>
+        <SortableTableColumn prop="submittedAt" label="提交时间" width="180"><template #default="scope">{{ formatBeijingTime(scope.row.submittedAt) }}</template></SortableTableColumn>
+        <SortableTableColumn prop="reviewedAt" v-if="filters.status === 'APPROVED'" label="通过时间" width="180"><template #default="scope">{{ formatBeijingTime(scope.row.reviewedAt) }}</template></SortableTableColumn>
         <el-table-column label="操作" width="100" fixed="right"><template #default="scope"><el-button link type="primary" @click="openDetail(scope.row.filingId)">查看详情</el-button></template></el-table-column>
       </el-table>
       <el-pagination v-if="(data?.total ?? 0) > 0" v-model:current-page="currentPage" :page-size="filters.size" :total="data?.total" layout="total, prev, pager, next" @current-change="load" />
     </el-card>
 
-    <el-drawer v-model="detailVisible" title="备案详情" size="min(880px, 94vw)">
+    <el-drawer v-model="detailVisible" title="备案详情" size="min(880px, 94vw)" @close="closeDetail">
       <div v-loading="detailLoading">
         <el-descriptions v-if="detail" :column="1" border class="detail-summary">
           <el-descriptions-item label="状态"><el-tag>{{ filingStatusLabels[detail.status] }}</el-tag></el-descriptions-item>
@@ -179,13 +235,13 @@ onMounted(() => { void Promise.all([load(), loadPeriods()]) })
           <el-descriptions-item label="审核时间">{{ formatBeijingTime(detail.reviewedAt) }}</el-descriptions-item>
           <el-descriptions-item label="退回理由">{{ detail.returnReason || '—' }}</el-descriptions-item>
         </el-descriptions>
-        <ProfileSnapshot v-if="detail" :profile="detail.profile" :region="detail.region" />
+        <ProfileSnapshot v-if="detail" :profile="detail.profile" :region="detail.region" :labels="detail.profileLabels" />
         <h3 v-if="detail">审核历史</h3>
         <el-table v-if="detail" :data="detail.history" size="small">
-          <el-table-column prop="version" label="版本" width="70" />
-          <el-table-column label="结果" width="100"><template #default="scope">{{ filingResultLabels[scope.row.result as keyof typeof filingResultLabels] }}</template></el-table-column>
-          <el-table-column label="提交时间"><template #default="scope">{{ formatBeijingTime(scope.row.submittedAt) }}</template></el-table-column>
-          <el-table-column prop="reason" label="退回理由" show-overflow-tooltip />
+          <SortableTableColumn prop="version" label="版本" width="70" />
+          <SortableTableColumn prop="result" :sort-labels="filingResultLabels" label="结果" width="100"><template #default="scope">{{ filingResultLabels[scope.row.result as keyof typeof filingResultLabels] }}</template></SortableTableColumn>
+          <SortableTableColumn prop="submittedAt" label="提交时间"><template #default="scope">{{ formatBeijingTime(scope.row.submittedAt) }}</template></SortableTableColumn>
+          <SortableTableColumn prop="reason" label="退回理由" show-overflow-tooltip />
           <el-table-column label="操作" width="90"><template #default="scope"><el-button link type="primary" @click="showVersion(scope.row.version)">快照</el-button></template></el-table-column>
         </el-table>
         <div v-if="detail?.status === 'PENDING'" class="form-actions"><el-button v-if="auth.can('PROVINCE.FILING.RETURN')" type="danger" plain :loading="reviewing" @click="openReturn">退回</el-button><el-button v-if="auth.can('PROVINCE.FILING.APPROVE')" type="primary" :loading="reviewing" @click="approve">通过</el-button></div>
@@ -193,6 +249,6 @@ onMounted(() => { void Promise.all([load(), loadPeriods()]) })
     </el-drawer>
 
     <el-dialog v-if="auth.can('PROVINCE.FILING.RETURN')" v-model="returnVisible" title="退回备案" width="min(560px, 92vw)"><el-form label-position="top"><el-form-item label="退回理由" required :error="returnError"><el-input v-model="returnReason" type="textarea" :rows="5" maxlength="500" show-word-limit /></el-form-item></el-form><template #footer><el-button @click="returnVisible=false">取消</el-button><el-button type="danger" :loading="reviewing" @click="confirmReturn">确认退回</el-button></template></el-dialog>
-    <el-dialog v-model="snapshotVisible" :title="`备案历史版本 ${snapshot?.version ?? ''}`" width="min(900px, 92vw)"><ProfileSnapshot v-if="snapshot" :profile="snapshot.profile" :region="snapshot.region" /><template #footer><el-button @click="snapshotVisible=false">关闭</el-button></template></el-dialog>
+    <el-dialog v-model="snapshotVisible" :title="`备案历史版本 ${snapshot?.version ?? ''}`" width="min(900px, 92vw)"><ProfileSnapshot v-if="snapshot" :profile="snapshot.profile" :region="snapshot.region" :labels="snapshot.profileLabels" /><template #footer><el-button @click="snapshotVisible=false">关闭</el-button></template></el-dialog>
   </section>
 </template>
