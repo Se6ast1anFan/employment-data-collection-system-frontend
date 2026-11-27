@@ -286,7 +286,8 @@ onMounted(async () => {
         </div>
         <el-empty v-if="comparisonRows.every(row => !row.hasSample)" description="所选两个范围均无合格样本" />
         <AnalysisChart v-else :points="comparePoints" :unit="currentUnit" :title="currentMetric.label" :mode="chartMode" />
-        <MetricsTable :rows="comparisonRows" :calendar="grain !== 'period'" :relative-label="automatic ? calendarMethods[method] : undefined" />
+        <MetricsTable :rows="comparisonRows" :calendar="grain !== 'period'" :link-periods="auth.can('PROVINCE.DATA.READ')"
+          :relative-label="automatic ? calendarMethods[method] : undefined" />
         <p v-if="unevenCoverage" class="coverage-note">两组纳入的调查期数或有样本的期数不同，比较累计人次时请核对覆盖范围。</p>
         <p v-if="grain !== 'period'" class="muted">备案来源计数请查看单调查期对比。日历汇总的岗位数为累计人次，变化占比按汇总后的净变化除以建档岗位计算。</p>
       </template>
@@ -303,7 +304,7 @@ onMounted(async () => {
           </div>
         </div>
         <AnalysisChart :points="trendPoints" :unit="currentTrendMetric.unit" :title="`${currentTrendMetric.label}趋势`" mode="line" />
-        <MetricsTable :rows="trendRows" />
+        <MetricsTable :rows="trendRows" :link-periods="auth.can('PROVINCE.DATA.READ')" />
       </template>
       <el-empty v-else :description="mode === 'compare' ? '选择比较粒度和两个比较范围后查询' : '请选择调查期并查询'" />
     </el-card>

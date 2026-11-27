@@ -86,6 +86,29 @@ it('连续多期折线可切换全部六项指标，保留空月份和各指标�
   view.unmount()
 })
 
+it.each([
+  ['两期六项对比', 2, 'CHART_DEMO_202601'],
+  ['连续多期趋势', 5, 'CHART_DEMO_202603'],
+] as const)('%s 的调查期可跳到数据汇总并自动查询', async (mode, count, periodCode) => {
+  const { router, global } = await setup('/province/analysis')
+  const view = mount(AppLayout, { global })
+  try {
+    const button = (label: string) => view.findAll('button').find(item => item.text() === label)!
+    await vi.waitFor(() => expect(button('载入演示样本').attributes('disabled')).toBeUndefined())
+    await button(mode).trigger('click')
+    await button('载入演示样本').trigger('click')
+    const links = () => view.findAll('.el-table__body a[href*="/province/summary?periodCode="]')
+    await vi.waitFor(() => expect(links()).toHaveLength(count))
+    await links().find(link => link.attributes('href')?.endsWith(periodCode))!.trigger('click')
+    await vi.waitFor(() => expect(view.text()).toContain('有效企业报表'))
+    expect(router.currentRoute.value.path).toBe('/province/summary')
+    expect(router.currentRoute.value.query.periodCode).toBe(periodCode)
+    expect(view.get<HTMLSelectElement>('.app-content select').element.value).toBe(periodCode)
+  } finally {
+    view.unmount()
+  }
+})
+
 it('图表城市链接带入同一期次和城市，两张表独立分页且每页五条', async () => {
   const { router, global } = await setup('/province/analysis')
   const scrollIntoView = vi.fn()

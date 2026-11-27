@@ -18,6 +18,7 @@ interface MetricRow {
 const props = defineProps<{
   rows: MetricRow[]
   calendar?: boolean
+  linkPeriods?: boolean
   relativeLabel?: string
 }>()
 
@@ -47,7 +48,13 @@ function metricText(row: MetricRow, key: typeof metricDefinitions[number]['key']
 <template>
   <el-table :data="tableRows" empty-text="暂无分析结果" :row-class-name="rowClassName">
     <SortableTableColumn prop="periodLabel" :sort-value="row => row.periodLabel || row.periodCode" :label="calendar ? '比较范围' : '调查期'" min-width="150">
-      <template #default="{ row }">{{ row.periodLabel || row.periodCode }}<span v-if="row.hasSample === false">（{{ row.periodCount === 0 ? '未配置调查期' : '无样本' }}）</span></template>
+      <template #default="{ row }">
+        <RouterLink v-if="linkPeriods && !calendar && row.periodCode" :to="{
+          path: '/province/summary', query: { periodCode: row.periodCode },
+        }">{{ row.periodLabel || row.periodCode }}</RouterLink>
+        <span v-else>{{ row.periodLabel || row.periodCode }}</span>
+        <span v-if="row.hasSample === false">（{{ row.periodCount === 0 ? '未配置调查期' : '无样本' }}）</span>
+      </template>
     </SortableTableColumn>
     <SortableTableColumn prop="periodCount" :sort-value="row => [row.periodCount, row.samplePeriodCount]" v-if="calendar" label="纳入 / 有样本期数" align="right" min-width="145">
       <template #default="{ row }">{{ row.change ? '—' : `${row.periodCount} / ${row.samplePeriodCount}` }}</template>

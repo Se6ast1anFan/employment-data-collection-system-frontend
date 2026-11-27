@@ -13,7 +13,7 @@ const auth = useAuthStore()
 const sample = ref<Monitor>()
 const busy = ref(false)
 const error = ref('')
-let controller: AbortController | undefined
+let cancelRefresh: (() => void) | undefined
 let timer: ReturnType<typeof setInterval>
 const statusLabels: Record<Check['status'], string> = { UP: '正常', DOWN: '故障', UNKNOWN: '不可用' }
 const statusTypes = { UP: 'success', DOWN: 'danger', UNKNOWN: 'info' } as const
@@ -46,16 +46,41 @@ const services = computed(() => sample.value ? [
 async function refresh() {
   if (busy.value) return
   const request = new AbortController()
-  controller = request; busy.value = true; error.value = ''
+  busy.value = true
+  error.value = ''
+  const timeout = setTimeout(() => {
+    cancel()
+    error.value = '监控请求超过 15 秒，请点击「刷新监控」重试。'
+    busy.value = false
+  }, 15_000)
+  function cancel() {
+    clearTimeout(timeout)
+    request.abort()
+    cancelRefresh = undefined
+  }
+  cancelRefresh = cancel
   try {
-    const { data } = await (await getAdmin()).monitor(auth.token!, AbortSignal.any([request.signal, AbortSignal.timeout(15000)]))
-    if (!request.signal.aborted) sample.value = data
+    const api = await getAdmin()
+    if (request.signal.aborted) return
+    const { data } = await api.monitor(auth.token!, request.signal)
+    if (request.signal.aborted) return
+    if (!data?.cpu || !data.memory || !data.disk) {
+      error.value = '服务未返回完整的监控数据，请点击「刷新监控」重试。'
+      return
+    }
+    sample.value = data
   } catch (cause) {
     if (!request.signal.aborted) error.value = adminError(cause)
-  } finally { if (!request.signal.aborted) busy.value = false }
+  } finally {
+    clearTimeout(timeout)
+    if (!request.signal.aborted) {
+      cancelRefresh = undefined
+      busy.value = false
+    }
+  }
 }
 onMounted(() => { void refresh(); timer = setInterval(refresh, 30_000) })
-onBeforeUnmount(() => { clearInterval(timer); controller?.abort() })
+onBeforeUnmount(() => { clearInterval(timer); cancelRefresh?.() })
 </script>
 
 <template>
@@ -66,7 +91,7 @@ onBeforeUnmount(() => { clearInterval(timer); controller?.abort() })
     </div>
     <el-alert v-if="apiMode === 'mock'" title="本地 Mock 未采集服务器指标。" type="info" :closable="false" />
     <el-alert v-if="error" :title="sample ? '刷新失败，以下为上次采样。' + error : error" type="error" :closable="false" />
-    <el-card v-loading="busy && !sample" shadow="never">
+    <el-card :aria-busy="busy" shadow="never">
       <template v-if="sample">
         <p class="muted">采样时间 {{ formatBeijingTime(sample.sampledAt) }}</p>
         <h2>主机资源</h2>
@@ -84,7 +109,7 @@ onBeforeUnmount(() => { clearInterval(timer); controller?.abort() })
         <el-table :data="services">
           <SortableTableColumn prop="label" label="服务" min-width="135" />
           <SortableTableColumn prop="percent" :sort-value="row => checkPercent[(row as Check).status]" label="本次检查结果" min-width="145"><template #default="{ row }">
-            <PercentageProgress :label="row.label + '检查结果'" :value="checkPercent[(row as Check).status]" />
+            <PercentageProgress v-if="row.label" :label="row.label + '检查结果'" :value="checkPercent[(row as Check).status] ?? null" />
           </template></SortableTableColumn>
           <SortableTableColumn prop="status" :sort-labels="statusLabels" label="状态" width="112"><template #default="{ row }">
             <el-tag :type="statusTypes[(row as Check).status]">{{ statusLabels[(row as Check).status] }}</el-tag>
@@ -94,12 +119,14 @@ onBeforeUnmount(() => { clearInterval(timer); controller?.abort() })
           <SortableTableColumn prop="checkedAt" label="最近检查时间" min-width="170"><template #default="{ row }">{{ formatBeijingTime(row.checkedAt) }}</template></SortableTableColumn>
         </el-table>
       </template>
-      <el-empty v-else-if="!busy" description="暂无采样，可点击刷新监控重试" />
+      <p v-else-if="busy" class="monitor-loading" role="status">正在读取监控数据…</p>
+      <el-empty v-else description="暂无采样，可点击刷新监控重试" />
     </el-card>
   </section>
 </template>
 
 <style scoped>
+.monitor-loading { margin: 0; padding: 20px 0; color: var(--muted); text-align: center; }
 .monitor-resources { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
 .monitor-resources > div { border-top: 2px solid var(--accent); padding: 12px 0; }
 .monitor-resources dd { margin: 6px 0 0; }
