@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import UiButton from '@/ui/UiButton.vue'
+import UiCard from '@/ui/UiCard.vue'
+import UiMessage from '@/ui/UiMessage.vue'
+import UiTag from '@/ui/UiTag.vue'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import PercentageProgress from '@/components/PercentageProgress.vue'
@@ -87,11 +91,11 @@ onBeforeUnmount(() => { clearInterval(timer); cancelRefresh?.() })
   <section class="admin-workbench">
     <div class="page-heading">
       <div><h1>系统监控</h1><p>每 30 秒刷新一次。检查时间使用北京时间。</p></div>
-      <el-button :loading="busy" @click="refresh">刷新监控</el-button>
+      <UiButton :loading="busy" @click="refresh">刷新监控</UiButton>
     </div>
-    <el-alert v-if="apiMode === 'mock'" title="本地 Mock 未采集服务器指标。" type="info" :closable="false" />
-    <el-alert v-if="error" :title="sample ? '刷新失败，以下为上次采样。' + error : error" type="error" :closable="false" />
-    <el-card :aria-busy="busy" shadow="never">
+    <UiMessage v-if="apiMode === 'mock'" title="本地 Mock 未采集服务器指标。" type="info" :closable="false" />
+    <UiMessage v-if="error" :title="sample ? '刷新失败，以下为上次采样。' + error : error" type="error" :closable="false" />
+    <UiCard :aria-busy="busy" shadow="never">
       <template v-if="sample">
         <p class="muted">采样时间 {{ formatBeijingTime(sample.sampledAt) }}</p>
         <h2>主机资源</h2>
@@ -100,7 +104,7 @@ onBeforeUnmount(() => { clearInterval(timer); cancelRefresh?.() })
             <dt>{{ metric.label }}</dt>
             <dd><PercentageProgress :label="metric.label" :value="metric.percent" /></dd>
             <dd v-if="metric.value" class="muted">已用 / 总量 {{ metric.value }}</dd>
-            <dd><el-tag :type="statusTypes[metric.check.status]">{{ statusLabels[metric.check.status] }}</el-tag></dd>
+            <dd><UiTag :type="statusTypes[metric.check.status]">{{ statusLabels[metric.check.status] }}</UiTag></dd>
             <dd class="muted">检查于 {{ formatBeijingTime(metric.check.checkedAt) }}</dd>
           </div>
         </dl>
@@ -112,7 +116,7 @@ onBeforeUnmount(() => { clearInterval(timer); cancelRefresh?.() })
             <PercentageProgress v-if="row.label" :label="row.label + '检查结果'" :value="checkPercent[(row as Check).status] ?? null" />
           </template></SortableTableColumn>
           <SortableTableColumn prop="status" :sort-labels="statusLabels" label="状态" width="112"><template #default="{ row }">
-            <el-tag :type="statusTypes[(row as Check).status]">{{ statusLabels[(row as Check).status] }}</el-tag>
+            <UiTag :type="statusTypes[(row as Check).status]">{{ statusLabels[(row as Check).status] }}</UiTag>
           </template></SortableTableColumn>
           <SortableTableColumn prop="version" label="版本" min-width="120"><template #default="{ row }">{{ row.version || '—' }}</template></SortableTableColumn>
           <SortableTableColumn prop="startedAt" label="启动时间" min-width="170"><template #default="{ row }">{{ formatBeijingTime(row.startedAt) }}</template></SortableTableColumn>
@@ -121,7 +125,7 @@ onBeforeUnmount(() => { clearInterval(timer); cancelRefresh?.() })
       </template>
       <p v-else-if="busy" class="monitor-loading" role="status">正在读取监控数据…</p>
       <el-empty v-else description="暂无采样，可点击刷新监控重试" />
-    </el-card>
+    </UiCard>
   </section>
 </template>
 

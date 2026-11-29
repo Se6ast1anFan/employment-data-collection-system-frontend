@@ -81,7 +81,7 @@ onUnmounted(() => resize?.disconnect())
 </template>
 
 <style scoped>
-.chart-figure { margin: 16px 0; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--canvas); }
+.chart-figure { margin: 16px 0; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: #f2f6fd; }
 .chart-figure figcaption { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; padding: 12px 15px; border-bottom: 1px solid var(--line); }
 .chart-figure figcaption span, .chart-note { color: var(--muted); font-size: 13px; }
 .chart-scroll { overflow-x: auto; background: var(--surface); }

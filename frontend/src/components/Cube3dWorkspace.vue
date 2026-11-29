@@ -1,6 +1,11 @@
 <script setup lang="ts">
+import UiButton from '@/ui/UiButton.vue'
+import UiCard from '@/ui/UiCard.vue'
+import UiMessage from '@/ui/UiMessage.vue'
+import UiTag from '@/ui/UiTag.vue'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import Cube3dScene, { type VisualCell } from '@/components/Cube3dScene.vue'
+import { ApiError } from '@/services/api'
 import { cubeDataSource, createCubeService } from '@/services/cube3d'
 import { useAuthStore } from '@/stores/auth'
 import {
@@ -19,6 +24,7 @@ const showExtraFilters = ref(false)
 const extraFilterCount = computed(() => extraFilters.filter(level => draft.value.filters[level]?.length).length)
 const metricNames = Object.keys(measures) as Measure[]
 const defaultQuery = (): CubeQuery => ({ axes: ['city', 'industryGroup', 'quarter'], filters: {} })
+const limitHint = '维度组合超出上限。请在「调查期（月）」选择一个月份，再点击「查询」。如果仍超限，可再限定市州或行业，或将时间轴从「季度」改为「年」。'
 const draft = ref<CubeQuery>(defaultQuery())
 const applied = shallowRef<CubeQuery>()
 const meta = shallowRef<CubeMetadata>()
@@ -117,7 +123,8 @@ async function run(query: CubeQuery) {
     if (next.members.some(axis => axis.length > axisLimit) ||
         next.members.reduce((count, axis) => count * axis.length, 1) > cellLimit ||
         next.cells.length > cellLimit) {
-      throw new Error('维度组合过多，请缩小筛选范围或选择更高汇总层级。')
+      status.value = limitHint
+      return false
     }
     const members = next.members.map(axis => new Set(axis.map(member => member.id)))
     if (members.length !== 3 || next.cells.some(cell =>
@@ -131,7 +138,9 @@ async function run(query: CubeQuery) {
     clearDetail()
     return true
   } catch (error) {
-    status.value = error instanceof Error ? error.message : '查询失败，请重试。'
+    status.value = error instanceof ApiError && error.code === 'CUBE_LIMIT_EXCEEDED'
+      ? limitHint
+      : error instanceof Error ? error.message : '查询失败，请重试。'
     return false
   } finally { busy.value = false }
 }
@@ -224,11 +233,11 @@ onBeforeUnmount(() => { mounted = false; detailRequest++ })
         <h1>多维分析</h1>
         <p>按调查期、地区、行业和企业性质分析岗位变化。</p>
       </div>
-      <el-tag v-if="cubeDataSource === 'mock'" type="warning">本地演示</el-tag>
+      <UiTag v-if="cubeDataSource === 'mock'" type="warning">本地演示</UiTag>
     </div>
-    <el-alert v-if="status" class="cube-alert" :title="status" type="error" :closable="false" show-icon />
-    <el-button v-if="!meta && status" @click="initialize">重新加载</el-button>
-    <el-card v-if="meta" shadow="never">
+    <UiMessage v-if="status" class="cube-alert" :title="status" type="error" :closable="false" show-icon />
+    <UiButton v-if="!meta && status" @click="initialize">重新加载</UiButton>
+    <UiCard v-if="meta" shadow="never">
       <el-form label-position="top" :disabled="busy" @submit.prevent="apply">
         <div class="cube-fields">
           <el-form-item v-for="(axis, index) in axisNames" :key="axis" :label="axis + ' 轴'">
@@ -257,25 +266,25 @@ onBeforeUnmount(() => { mounted = false; detailRequest++ })
           </el-form-item>
         </div>
         <div class="form-actions cube-filter-actions">
-          <el-button link type="primary" class="cube-extra-button" aria-controls="cube-extra-filters"
+          <UiButton link type="primary" class="cube-extra-button" aria-controls="cube-extra-filters"
             :aria-expanded="showExtraFilters" @click="showExtraFilters = !showExtraFilters">
             {{ showExtraFilters ? '收起筛选' : '更多筛选' }}{{ extraFilterCount ? '（' + extraFilterCount + '）' : '' }}
-          </el-button>
-          <el-button @click="reset">重置</el-button>
-          <el-button type="primary" native-type="submit" :loading="busy">查询</el-button>
+          </UiButton>
+          <UiButton @click="reset">重置</UiButton>
+          <UiButton type="primary" native-type="submit" :loading="busy">查询</UiButton>
         </div>
       </el-form>
-    </el-card>
+    </UiCard>
 
-    <el-card v-if="meta" class="business-card cube-results" shadow="never" :aria-busy="busy" v-loading="busy">
+    <UiCard v-if="meta" class="business-card cube-results" shadow="never" :aria-busy="busy" v-loading="busy">
       <div class="cube-result-heading">
         <div>
           <h2>3D 数据立方体</h2>
           <p class="muted">{{ measures[metric][0] }}<span v-if="cells.length"> · {{ shown.length }} 个单元格</span></p>
         </div>
         <div class="heading-actions">
-          <el-button v-if="history.length" :disabled="busy" @click="back">返回上一级</el-button>
-          <el-button v-if="cells.length" @click="scene?.resetView()">重置视角</el-button>
+          <UiButton v-if="history.length" :disabled="busy" @click="back">返回上一级</UiButton>
+          <UiButton v-if="cells.length" @click="scene?.resetView()">重置视角</UiButton>
         </div>
       </div>
       <el-form v-if="cells.length" class="cube-slices" label-position="top" @submit.prevent>
@@ -321,7 +330,7 @@ onBeforeUnmount(() => { mounted = false; detailRequest++ })
             <p v-if="selectedMetrics.companies === null">当前单元格已无合格样本，请重新查询以更新立方体。</p>
             <p v-else-if="selectedMetrics[metric] === null">当前指标无值。建档岗位为零时不计算变化占比。</p>
             <p v-if="detailBusy" role="status">正在读取详情…</p>
-            <template v-if="detailError"><p role="alert">{{ detailError }}</p><el-button size="small" @click="choose(selected)">重试</el-button></template>
+            <template v-if="detailError"><p role="alert">{{ detailError }}</p><UiButton size="small" @click="choose(selected)">重试</UiButton></template>
             <template v-if="detail">
               <dl class="cube-dimensions">
                 <dt>地区</dt><dd>{{ detail.members.county.map(item => item.label).join('、') || detail.members.city.map(item => item.label).join('、') || '—' }}</dd>
@@ -335,8 +344,8 @@ onBeforeUnmount(() => { mounted = false; detailRequest++ })
                 </template>
               </dl>
               <div class="cube-actions">
-                <el-button v-for="{ level, index, child } in drillActions" :key="level" size="small" :disabled="busy"
-                  @click="drill(level, index, child)">下钻至{{ levelLabels[child] }}</el-button>
+                <UiButton v-for="{ level, index, child } in drillActions" :key="level" size="small" :disabled="busy"
+                  @click="drill(level, index, child)">下钻至{{ levelLabels[child] }}</UiButton>
               </div>
               <p v-if="!drillActions.length">当前单元格的坐标轴已无可下钻层级。</p>
             </template>
@@ -344,7 +353,7 @@ onBeforeUnmount(() => { mounted = false; detailRequest++ })
         </aside>
       </div>
       <el-empty v-else-if="result" description="当前筛选无合格样本，请调整筛选范围。" :image-size="72" />
-    </el-card>
+    </UiCard>
     <p v-else-if="busy" class="muted" role="status">正在加载维度与指标…</p>
   </section>
 </template>
@@ -353,7 +362,7 @@ onBeforeUnmount(() => { mounted = false; detailRequest++ })
 .cube-page, .cube-main, .cube-details { min-width: 0; }
 .cube-alert { margin-bottom: 16px; }
 .cube-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 16px; }
-.cube-filter-fields { border-top: 1px solid var(--line); padding-top: 12px; }
+.cube-filter-fields { border-radius: 12px; padding: 12px 14px 0; background: #f3f6fc; }
 .cube-fields :deep(.el-form-item), .cube-slices :deep(.el-form-item) { margin-bottom: 12px; }
 .cube-filter-actions { margin-top: 4px; }
 .cube-extra-button { margin-inline-end: auto; }
@@ -363,7 +372,7 @@ onBeforeUnmount(() => { mounted = false; detailRequest++ })
 .cube-slices { display: grid; grid-template-columns: minmax(130px, 184px) minmax(130px, 220px) minmax(0, 1fr); gap: 0 12px; align-items: end; }
 .cube-slices p { margin: 0 0 17px; }
 .cube-result-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(218px, 26%); gap: 20px; }
-.cube-details { border-inline-start: 1px solid var(--line); padding-inline-start: 18px; overflow-wrap: anywhere; }
+.cube-details { border: 1px solid var(--line); border-radius: 14px; padding: 15px; background: #f5f8fd; overflow-wrap: anywhere; }
 .cube-details h3 { font-size: 16px; }
 .cube-details p { margin: 5px 0 9px; }
 .cube-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 10px 0; color: var(--muted); font-size: 13px; }
@@ -377,10 +386,10 @@ onBeforeUnmount(() => { mounted = false; detailRequest++ })
 .cube-details dt { color: var(--muted); }
 .cube-details dd { margin: 0; text-align: right; }
 .cube-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 8px; }
-.cube-actions .el-button { margin: 0; }
+.cube-actions .ui-button { margin: 0; }
 @media (max-width: 1050px) {
   .cube-result-grid { grid-template-columns: minmax(0, 1fr); }
-  .cube-details { border-inline-start: 0; border-top: 1px solid var(--line); padding: 14px 0 0; }
+  .cube-details { padding: 14px; }
 }
 @media (max-width: 680px) {
   .cube-fields, .cube-slices { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; }

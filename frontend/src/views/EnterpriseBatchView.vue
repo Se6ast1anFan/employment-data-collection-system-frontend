@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import UiButton from '@/ui/UiButton.vue'
+import UiCard from '@/ui/UiCard.vue'
+import UiMessage from '@/ui/UiMessage.vue'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { onMounted, ref } from 'vue'
 import { ElMessageBox } from 'element-plus'
@@ -75,9 +78,9 @@ onMounted(refresh)
 
 <template>
   <section>
-    <div class="page-heading"><div><h1>待上报报表</h1><p>勾选本企业不同调查期的草稿或可重报记录。服务端按调查期先后逐条提交。</p></div><el-button :disabled="busy" @click="refresh">重新读取</el-button></div>
-    <el-alert v-if="error" :title="error" type="error" :closable="false" />
-    <el-card v-loading="busy" shadow="never">
+    <div class="page-heading"><div><h1>待上报报表</h1><p>勾选本企业不同调查期的草稿或可重报记录。服务端按调查期先后逐条提交。</p></div><UiButton :disabled="busy" @click="refresh">重新读取</UiButton></div>
+    <UiMessage v-if="error" :title="error" type="error" :closable="false" />
+    <UiCard v-loading="busy" shadow="never">
       <el-table :data="rows" row-key="periodCode" empty-text="暂无待上报报表" @selection-change="selected=$event">
         <el-table-column type="selection" :selectable="(row: Candidate) => row.canSubmit && ready && !busy" />
         <SortableTableColumn prop="periodLabel" label="调查期" min-width="160" />
@@ -87,9 +90,9 @@ onMounted(refresh)
         <SortableTableColumn prop="canSubmit" :sort-labels="blockedLabels" :sort-value="row => row.canSubmit ? '可选，提交时检查表单与版本' : row.blockedReason || '当前不可选'" label="提交条件" min-width="170"><template #default="{ row }">{{ row.canSubmit ? '可选，提交时检查表单与版本' : blockedLabels[row.blockedReason as keyof typeof blockedLabels] || '当前不可选' }}</template></SortableTableColumn>
         <el-table-column label="单份操作"><template #default="{ row }"><router-link :to="{path:'/enterprise/report/new',query:{periodCode:row.periodCode}}">打开填报</router-link></template></el-table-column>
       </el-table>
-      <div class="form-actions"><el-button v-if="auth.can('ENTERPRISE.REPORT.SUBMIT')" type="primary" :disabled="busy || !ready || !selected.length" @click="submit">批量提交（{{ selected.length }}）</el-button></div>
-    </el-card>
-    <el-card v-if="result" class="business-card" shadow="never">
+      <div class="form-actions"><UiButton v-if="auth.can('ENTERPRISE.REPORT.SUBMIT')" type="primary" :disabled="busy || !ready || !selected.length" @click="submit">批量提交（{{ selected.length }}）</UiButton></div>
+    </UiCard>
+    <UiCard v-if="result" class="business-card" shadow="never">
       <h2>成功 {{ result.successCount }} 条，失败 {{ result.failureCount }} 条</h2>
       <p>失败项可打开填报修正，再使用刷新后的版本重新勾选。</p>
       <el-table :data="result.items">
@@ -102,6 +105,6 @@ onMounted(refresh)
         <SortableTableColumn prop="baselineSourcePeriodCode" label="建档来源期" />
         <SortableTableColumn prop="baselineEmploymentCount" label="建档人数" />
       </el-table>
-    </el-card>
+    </UiCard>
   </section>
 </template>

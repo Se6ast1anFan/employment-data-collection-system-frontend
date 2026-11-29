@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import ProgressBar from 'primevue/progressbar'
 
 const props = defineProps<{ label: string; value: number | null }>()
 const text = computed(() => props.value === null ? '—%' :
@@ -9,8 +10,9 @@ const text = computed(() => props.value === null ? '—%' :
 <template>
   <div class="percentage-progress" role="progressbar" :aria-label="label"
     :aria-valuenow="value ?? undefined" :aria-valuetext="value === null ? '暂无采样' : text">
-    <span class="percentage-progress-fill" :style="{ width: (value ?? 0) + '%' }" />
-    <span class="percentage-progress-text">{{ text }}</span>
+    <ProgressBar unstyled :value="value ?? 0" :show-value="false" aria-hidden="true"
+      :pt="{ root: { class: 'percentage-progress-track', role: 'presentation' }, value: { class: 'percentage-progress-fill' } }" />
+    <span class="percentage-progress-text" aria-hidden="true">{{ text }}</span>
   </div>
 </template>
 
@@ -22,14 +24,15 @@ const text = computed(() => props.value === null ? '—%' :
   min-width: 84px;
   height: 24px;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  background: repeating-linear-gradient(135deg, #5e6368 0 5px, #72777c 5px 10px);
+  border-radius: 999px;
+  background: repeating-linear-gradient(135deg, #676d79 0 5px, #767d89 5px 10px);
 }
-.percentage-progress-fill { position: absolute; inset: 0 auto 0 0; background: var(--el-color-primary-dark-2); }
+.percentage-progress :deep(.percentage-progress-track) { position: absolute; inset: 0; }
+.percentage-progress :deep(.percentage-progress-fill) { height: 100%; background: var(--accent); }
 .percentage-progress-text {
   position: relative;
   color: #fff;
+  text-shadow: 0 1px 2px #18243a;
   font-size: 12px;
   font-weight: 700;
   line-height: 18px;

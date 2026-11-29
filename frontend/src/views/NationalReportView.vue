@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import UiButton from '@/ui/UiButton.vue'
+import UiCard from '@/ui/UiCard.vue'
+import UiMessage from '@/ui/UiMessage.vue'
+import UiTag from '@/ui/UiTag.vue'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -229,11 +233,11 @@ onBeforeUnmount(() => { disposed = true; stopPoll() })
   <section class="national-v2">
     <div class="page-heading">
       <div><h1>国家上报</h1><p>核对本期应报覆盖，冻结 XML 后查看消息分片和内部模拟回执。</p></div>
-      <el-tag type="warning">内部模拟接收</el-tag>
+      <UiTag type="warning">内部模拟接收</UiTag>
     </div>
-    <el-card shadow="never" class="business-card">
+    <UiCard shadow="never" class="business-card">
       <template #header><h2>调查期与上报门槛</h2></template>
-      <el-alert v-if="periodError" :title="periodError" type="error" :closable="false" />
+      <UiMessage v-if="periodError" :title="periodError" type="error" :closable="false" />
       <el-form inline :disabled="loadingPeriods || acting" @submit.prevent="pickPeriod">
         <el-form-item label="调查期">
           <el-select v-if="auth.can('PROVINCE.PERIOD.READ')" v-model="periodCode" filterable style="width: min(290px, 64vw)" @change="pickPeriod">
@@ -241,10 +245,10 @@ onBeforeUnmount(() => { disposed = true; stopPoll() })
           </el-select>
           <el-input v-else v-model.trim="periodCode" maxlength="32" placeholder="输入调查期代码" />
         </el-form-item>
-        <el-button native-type="submit" :disabled="!periodCode || loadingPreview">刷新本期门槛</el-button>
-        <el-button v-if="auth.can('PROVINCE.PERIOD.READ')" @click="loadPeriods">刷新调查期</el-button>
+        <UiButton native-type="submit" :disabled="!periodCode || loadingPreview">刷新本期门槛</UiButton>
+        <UiButton v-if="auth.can('PROVINCE.PERIOD.READ')" @click="loadPeriods">刷新调查期</UiButton>
       </el-form>
-      <el-alert v-if="previewError" :title="previewError" type="error" :closable="false" />
+      <UiMessage v-if="previewError" :title="previewError" type="error" :closable="false" />
       <div v-loading="loadingPreview" :aria-busy="loadingPreview">
         <template v-if="readiness">
           <p>{{ readiness.period.periodLabel }} · 填报截止 {{ formatBeijingTime(readiness.period.closeAt) }}（北京时间）</p>
@@ -257,14 +261,14 @@ onBeforeUnmount(() => { disposed = true; stopPoll() })
           <p v-if="awaitingReview" class="muted">其中待审或退回 {{ awaitingReview }} 家，须完成审核或重新提交。</p>
           <ul v-if="readiness.blockers.length" class="national-blockers"><li v-for="blocker in readiness.blockers" :key="blocker.code">{{ blocker.message }}</li></ul>
           <p v-else>应报企业已全部覆盖，可以核对并冻结。</p>
-          <el-button v-if="readiness.existingBatch" type="primary" @click="openBatch(readiness.existingBatch.batchId)">查看现有批次</el-button>
+          <UiButton v-if="readiness.existingBatch" type="primary" @click="openBatch(readiness.existingBatch.batchId)">查看现有批次</UiButton>
         </template>
         <el-empty v-else-if="!loadingPreview && !previewError" description="选择调查期后查看上报门槛" :image-size="60" />
       </div>
-    </el-card>
+    </UiCard>
 
     <template v-if="readiness && !readiness.existingBatch">
-      <el-card shadow="never" class="business-card">
+      <UiCard shadow="never" class="business-card">
         <template #header><h2>缺报待补与代填来源</h2></template>
         <p class="muted">代填使用企业最近一次真实且省审通过的有效月度报表。建档和调查人数均复制该来源的调查人数。</p>
         <el-collapse>
@@ -293,17 +297,17 @@ onBeforeUnmount(() => { disposed = true; stopPoll() })
           <SortableTableColumn prop="blockedReason" :sort-value="() => '没有可用历史真实报表'" label="阻止原因" min-width="195"><template #default>没有可用历史真实报表</template></SortableTableColumn>
         </el-table>
         <div class="form-actions">
-          <el-button v-if="can('PROXY_DELETE')" :disabled="acting || !readiness.proxyItems.length" @click="action = 'revoke'">撤销未冻结代填</el-button>
-          <el-button v-if="can('PROXY_CREATE')" type="primary" :disabled="acting || !canGenerate" @click="action = 'generate'">{{ readiness.proxyItems.length ? '重新生成代填' : '生成代填' }}</el-button>
+          <UiButton v-if="can('PROXY_DELETE')" :disabled="acting || !readiness.proxyItems.length" @click="action = 'revoke'">撤销未冻结代填</UiButton>
+          <UiButton v-if="can('PROXY_CREATE')" type="primary" :disabled="acting || !canGenerate" @click="action = 'generate'">{{ readiness.proxyItems.length ? '重新生成代填' : '生成代填' }}</UiButton>
         </div>
-      </el-card>
-      <el-card shadow="never" class="business-card">
+      </UiCard>
+      <UiCard shadow="never" class="business-card">
         <template #header><h2>全省汇总与逐企业 XML 摘要</h2></template>
         <p>当前预览 {{ readiness.previewSummary.enterpriseCount }} 家（真实 {{ readiness.previewSummary.realCount }}，代填 {{ readiness.previewSummary.proxyCount }}）。</p>
         <p>建档 {{ readiness.previewSummary.baselineEmploymentTotal }} 人，调查 {{ readiness.previewSummary.periodEmploymentTotal }} 人，净变化 {{ readiness.previewSummary.netChange }} 人。</p>
         <el-table :data="[...readiness.realEnterprises, ...readiness.proxyItems]" row-key="enterpriseOrgId" empty-text="暂无可纳入预览的企业">
           <SortableTableColumn prop="enterpriseName" label="企业" min-width="160" />
-          <SortableTableColumn prop="reportId" :sort-value="row => row.reportId ? '真实填报' : '代填'" label="填报类型" width="150"><template #default="{ row }"><el-tag :type="row.reportId ? 'success' : 'warning'">{{ row.reportId ? '真实填报 REAL' : '代填 PROXY' }}</el-tag></template></SortableTableColumn>
+          <SortableTableColumn prop="reportId" :sort-value="row => row.reportId ? '真实填报' : '代填'" label="填报类型" width="150"><template #default="{ row }"><UiTag :type="row.reportId ? 'success' : 'warning'">{{ row.reportId ? '真实填报 REAL' : '代填 PROXY' }}</UiTag></template></SortableTableColumn>
           <SortableTableColumn prop="regionCode" label="行政区划" min-width="100" />
           <SortableTableColumn prop="sourceReportId" :sort-value="row => row.reportId || row.sourceReportId" label="报表与来源" min-width="170"><template #default="{ row }">
             <router-link :to="reportLink(row.reportId || row.sourceReportId)">{{ row.reportId || row.sourceReportId }}</router-link>
@@ -313,21 +317,21 @@ onBeforeUnmount(() => { disposed = true; stopPoll() })
           <SortableTableColumn prop="periodEmploymentCount" label="调查" width="82" align="right" />
           <SortableTableColumn prop="netChange" label="净变化" width="85" align="right" />
         </el-table>
-        <div class="form-actions"><el-button v-if="can('BATCH_CREATE')" type="primary" :disabled="acting || !readiness.canSubmit" @click="action = 'freeze'">确认冻结并排队</el-button></div>
-      </el-card>
+        <div class="form-actions"><UiButton v-if="can('BATCH_CREATE')" type="primary" :disabled="acting || !readiness.canSubmit" @click="action = 'freeze'">确认冻结并排队</UiButton></div>
+      </UiCard>
     </template>
-    <el-alert v-if="actionMessage" :title="actionMessage" type="success" show-icon :closable="false" />
-    <el-alert v-if="actionError" :title="actionError" type="error" show-icon :closable="false" />
+    <UiMessage v-if="actionMessage" :title="actionMessage" type="success" show-icon :closable="false" />
+    <UiMessage v-if="actionError" :title="actionError" type="error" show-icon :closable="false" />
     <ul v-if="actionDetails.length"><li v-for="(detail, i) in actionDetails" :key="i">{{ detail }}</li></ul>
 
-    <el-card shadow="never" class="business-card" v-loading="historyBusy">
+    <UiCard shadow="never" class="business-card" v-loading="historyBusy">
       <template #header><h2>上报批次历史</h2></template>
       <el-form inline @submit.prevent="applyHistoryFilters">
         <el-form-item label="调查期"><el-select v-model="filters.periodCode" clearable filterable placeholder="全部调查期" style="width:200px"><el-option v-for="p in periods" :key="p.code" :value="p.code" :label="p.label" /></el-select></el-form-item>
         <el-form-item label="状态"><el-select v-model="filters.status" clearable placeholder="全部状态" style="width:175px"><el-option v-for="(label, key) in statusLabels" :key="key" :value="key" :label="label" /></el-select></el-form-item>
-        <el-button native-type="submit">查询历史</el-button>
+        <UiButton native-type="submit">查询历史</UiButton>
       </el-form>
-      <el-alert v-if="historyError" :title="historyError" type="error" :closable="false" />
+      <UiMessage v-if="historyError" :title="historyError" type="error" :closable="false" />
       <el-table :data="batchList" row-key="batchId" empty-text="暂无匹配批次">
         <SortableTableColumn prop="batchId" label="批次号" min-width="180" />
         <SortableTableColumn prop="periodCode" label="调查期" min-width="140" />
@@ -335,25 +339,25 @@ onBeforeUnmount(() => { disposed = true; stopPoll() })
         <SortableTableColumn prop="status" :sort-labels="statusLabels" label="状态" min-width="155"><template #default="{ row }">{{ statusLabels[row.status as BatchStatusV2] ?? row.status }}</template></SortableTableColumn>
         <SortableTableColumn prop="realCount" :sort-value="row => [row.realCount ?? row.enterpriseCount, row.proxyCount ?? 0]" label="真实 / 代填" width="118"><template #default="{ row }">{{ row.realCount ?? row.enterpriseCount }} / {{ row.proxyCount ?? 0 }}</template></SortableTableColumn>
         <SortableTableColumn prop="createdAt" label="冻结时间（北京时间）" min-width="177"><template #default="{ row }">{{ formatBeijingTime(row.createdAt) }}</template></SortableTableColumn>
-        <el-table-column label="操作" width="105" fixed="right"><template #default="{ row }"><el-button link type="primary" @click="openBatch(row.batchId)">查看批次</el-button></template></el-table-column>
+        <el-table-column label="操作" width="105" fixed="right"><template #default="{ row }"><UiButton link type="primary" @click="openBatch(row.batchId)">查看批次</UiButton></template></el-table-column>
       </el-table>
       <el-pagination :current-page="page" :total="total" :page-size="20" :disabled="historyBusy" layout="total,prev,pager,next" @current-change="loadHistory" />
-    </el-card>
+    </UiCard>
 
     <el-dialog v-model="confirming" :title="action ? actionLabels[action] : ''" width="min(560px,94vw)" :close-on-click-modal="!acting" :close-on-press-escape="!acting" :show-close="!acting">
       <p v-if="action === 'freeze'">冻结本期 {{ readiness?.previewSummary.enterpriseCount }} 家企业的 XML，其中代填 {{ readiness?.previewSummary.proxyCount }} 家。冻结后，入批真实报表与代填记录立即锁定，批次进入发送队列。</p>
       <p v-else-if="action === 'revoke'">将撤销本期全部未冻结代填。真实报表继续保留。</p>
       <p v-else>将按当前缺报和真实来源生成或刷新整期代填记录。</p>
       <template #footer>
-        <el-button :disabled="acting" @click="action = undefined">取消</el-button>
-        <el-button type="primary" :loading="acting" @click="applyAction">{{ action ? actionLabels[action] : '确认' }}</el-button>
+        <UiButton :disabled="acting" @click="action = undefined">取消</UiButton>
+        <UiButton type="primary" :loading="acting" @click="applyAction">{{ action ? actionLabels[action] : '确认' }}</UiButton>
       </template>
     </el-dialog>
 
     <el-drawer v-model="drawer" title="模拟批次详情" size="min(980px, 96vw)" :close-on-click-modal="!retrying">
-      <el-alert v-if="detailError" :title="detailError" type="error" :closable="false" />
-      <div class="heading-actions"><el-button :disabled="detailBusy || retrying" @click="readDetail(true)">刷新批次</el-button>
-        <el-button v-if="canRetry" type="primary" :disabled="detailBusy" :loading="retrying" @click="retry">重试原批次</el-button></div>
+      <UiMessage v-if="detailError" :title="detailError" type="error" :closable="false" />
+      <div class="heading-actions"><UiButton :disabled="detailBusy || retrying" @click="readDetail(true)">刷新批次</UiButton>
+        <UiButton v-if="canRetry" type="primary" :disabled="detailBusy" :loading="retrying" @click="retry">重试原批次</UiButton></div>
       <div v-loading="detailBusy" class="batch-detail">
         <template v-if="batch">
           <h2>{{ batch.batchId }}</h2>

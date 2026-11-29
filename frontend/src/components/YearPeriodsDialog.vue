@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import UiButton from '@/ui/UiButton.vue'
+import UiMessage from '@/ui/UiMessage.vue'
+import UiTag from '@/ui/UiTag.vue'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, ref, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
@@ -49,10 +52,10 @@ async function run(create: boolean) {
     <p class="muted">按北京时间生成 12 个月度调查期。统计范围和填报窗口均为前含后不含。</p>
     <el-form inline @submit.prevent="run(false)">
       <el-form-item label="年份"><el-input-number v-model="year" :min="2000" :max="2100" :precision="0" :controls="false" :disabled="busy" placeholder="例如 2027" /></el-form-item>
-      <el-button native-type="submit" :disabled="!valid" :loading="busy">预览 12 个月</el-button>
+      <UiButton native-type="submit" :disabled="!valid" :loading="busy">预览 12 个月</UiButton>
     </el-form>
-    <el-alert v-if="error" :title="error" type="error" :closable="false" show-icon />
-    <el-alert v-if="result" :title="`${result.year} 年处理完成，创建 ${result.created.length} 期，已存在 ${result.existing.length} 期。`" type="success" :closable="false" show-icon />
+    <UiMessage v-if="error" :title="error" type="error" :closable="false" show-icon />
+    <UiMessage v-if="result" :title="`${result.year} 年处理完成，创建 ${result.created.length} 期，已存在 ${result.existing.length} 期。`" type="success" :closable="false" show-icon />
     <template v-if="preview">
       <p v-if="!result">将创建 {{ preview.createdCount }} 期，已存在 {{ preview.existingCount }} 期，冲突 {{ conflicts.length || preview.conflictCount }} 期。</p>
       <el-table :data="rows" row-key="periodCode" max-height="440">
@@ -60,14 +63,14 @@ async function run(create: boolean) {
         <SortableTableColumn prop="startAt" label="统计范围（北京时间）" min-width="210"><template #default="{ row }">{{ formatBeijingTime(row.startAt) }} 至 {{ formatBeijingTime(row.endExclusiveAt) }}</template></SortableTableColumn>
         <SortableTableColumn prop="openAt" label="填报窗口（北京时间）" min-width="210"><template #default="{ row }">{{ formatBeijingTime(row.openAt) }} 至 {{ formatBeijingTime(row.closeAt) }}</template></SortableTableColumn>
         <SortableTableColumn prop="disposition" :sort-labels="dispositions" label="预览结果" min-width="155"><template #default="{ row }">
-          <el-tag :type="row.disposition === 'CONFLICT' ? 'danger' : row.disposition === 'EXISTING' ? 'info' : 'success'">{{ dispositions[row.disposition as YearMonth['disposition']] }}</el-tag>
+          <UiTag :type="row.disposition === 'CONFLICT' ? 'danger' : row.disposition === 'EXISTING' ? 'info' : 'success'">{{ dispositions[row.disposition as YearMonth['disposition']] }}</UiTag>
           <div v-if="row.conflictReason" class="muted">{{ row.conflictReason === 'CODE_BOUNDARY_MISMATCH' ? '同代码的时间边界不同' : '与其他真实期次重叠' }}</div>
         </template></SortableTableColumn>
       </el-table>
     </template>
     <template #footer>
-      <el-button :disabled="busy" @click="open = false">{{ result ? '关闭' : '取消' }}</el-button>
-      <el-button v-if="!result" type="primary" :loading="busy" :disabled="!preview?.canCreate || !!conflicts.length" @click="run(true)">确认创建全年调查期</el-button>
+      <UiButton :disabled="busy" @click="open = false">{{ result ? '关闭' : '取消' }}</UiButton>
+      <UiButton v-if="!result" type="primary" :loading="busy" :disabled="!preview?.canCreate || !!conflicts.length" @click="run(true)">确认创建全年调查期</UiButton>
     </template>
   </el-dialog>
 </template>

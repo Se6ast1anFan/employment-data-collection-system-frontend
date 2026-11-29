@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import UiButton from '@/ui/UiButton.vue'
+import UiCard from '@/ui/UiCard.vue'
+import UiMessage from '@/ui/UiMessage.vue'
+import UiTag from '@/ui/UiTag.vue'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -202,8 +206,8 @@ onMounted(() => { void Promise.all([load(), loadPeriods()]) })
 
 <template>
   <section>
-    <div class="page-heading"><div><p class="eyebrow">第二周企业备案</p><h1>省级备案管理</h1><p>处理待审备案，查询并导出已备案企业。</p></div><el-button @click="load">刷新</el-button></div>
-    <el-card shadow="never" class="business-card">
+    <div class="page-heading"><div><p class="eyebrow">第二周企业备案</p><h1>省级备案管理</h1><p>处理待审备案，查询并导出已备案企业。</p></div><UiButton @click="load">刷新</UiButton></div>
+    <UiCard shadow="never" class="business-card">
       <el-tabs v-model="filters.status">
         <el-tab-pane label="待审核" name="PENDING" />
         <el-tab-pane label="已备案" name="APPROVED" />
@@ -211,9 +215,9 @@ onMounted(() => { void Promise.all([load(), loadPeriods()]) })
       <el-form inline class="filter-form">
         <el-form-item label="所属地区"><RegionPicker v-model="filters.regionCode" any-level placeholder="选择市州或区县" /></el-form-item>
         <el-form-item v-if="filters.status === 'APPROVED'" label="调查期"><el-select v-model="filters.periodCode" clearable placeholder="全部期次" style="width:220px"><el-option v-for="item in periods" :key="item.code" :label="item.label" :value="item.code" /></el-select></el-form-item>
-        <el-form-item><el-button type="primary" @click="filters.page=0; load()">查询</el-button><el-button @click="resetFilters">清除</el-button><el-button v-if="filters.status === 'APPROVED' && auth.can('PROVINCE.DATA.EXPORT')" :loading="exporting" @click="exportExcel">导出 Excel</el-button></el-form-item>
+        <el-form-item><UiButton type="primary" @click="filters.page=0; load()">查询</UiButton><UiButton @click="resetFilters">清除</UiButton><UiButton v-if="filters.status === 'APPROVED' && auth.can('PROVINCE.DATA.EXPORT')" :loading="exporting" @click="exportExcel">导出 Excel</UiButton></el-form-item>
       </el-form>
-      <el-alert v-if="filters.status === 'APPROVED'" title="调查期仅用于“截至期末已备案”筛选，不表示企业参与该期报送。" type="info" :closable="false" />
+      <UiMessage v-if="filters.status === 'APPROVED'" title="调查期仅用于“截至期末已备案”筛选，不表示企业参与该期报送。" type="info" :closable="false" />
       <el-table v-loading="loading" :data="data?.items" empty-text="暂无符合条件的备案记录">
         <SortableTableColumn prop="enterpriseName" label="企业名称" min-width="180" />
         <SortableTableColumn prop="organizationCode" label="组织机构代码" width="150" />
@@ -221,15 +225,15 @@ onMounted(() => { void Promise.all([load(), loadPeriods()]) })
         <SortableTableColumn prop="currentVersion" label="版本" width="80"><template #default="scope">v{{ scope.row.currentVersion }}</template></SortableTableColumn>
         <SortableTableColumn prop="submittedAt" label="提交时间" width="180"><template #default="scope">{{ formatBeijingTime(scope.row.submittedAt) }}</template></SortableTableColumn>
         <SortableTableColumn prop="reviewedAt" v-if="filters.status === 'APPROVED'" label="通过时间" width="180"><template #default="scope">{{ formatBeijingTime(scope.row.reviewedAt) }}</template></SortableTableColumn>
-        <el-table-column label="操作" width="100" fixed="right"><template #default="scope"><el-button link type="primary" @click="openDetail(scope.row.filingId)">查看详情</el-button></template></el-table-column>
+        <el-table-column label="操作" width="100" fixed="right"><template #default="scope"><UiButton link type="primary" @click="openDetail(scope.row.filingId)">查看详情</UiButton></template></el-table-column>
       </el-table>
       <el-pagination v-if="(data?.total ?? 0) > 0" v-model:current-page="currentPage" :page-size="filters.size" :total="data?.total" layout="total, prev, pager, next" @current-change="load" />
-    </el-card>
+    </UiCard>
 
     <el-drawer v-model="detailVisible" title="备案详情" size="min(880px, 94vw)" @close="closeDetail">
       <div v-loading="detailLoading">
         <el-descriptions v-if="detail" :column="1" border class="detail-summary">
-          <el-descriptions-item label="状态"><el-tag>{{ filingStatusLabels[detail.status] }}</el-tag></el-descriptions-item>
+          <el-descriptions-item label="状态"><UiTag>{{ filingStatusLabels[detail.status] }}</UiTag></el-descriptions-item>
           <el-descriptions-item label="当前版本">v{{ detail.currentVersion }}</el-descriptions-item>
           <el-descriptions-item label="提交时间">{{ formatBeijingTime(detail.submittedAt) }}</el-descriptions-item>
           <el-descriptions-item label="审核时间">{{ formatBeijingTime(detail.reviewedAt) }}</el-descriptions-item>
@@ -242,13 +246,13 @@ onMounted(() => { void Promise.all([load(), loadPeriods()]) })
           <SortableTableColumn prop="result" :sort-labels="filingResultLabels" label="结果" width="100"><template #default="scope">{{ filingResultLabels[scope.row.result as keyof typeof filingResultLabels] }}</template></SortableTableColumn>
           <SortableTableColumn prop="submittedAt" label="提交时间"><template #default="scope">{{ formatBeijingTime(scope.row.submittedAt) }}</template></SortableTableColumn>
           <SortableTableColumn prop="reason" label="退回理由" show-overflow-tooltip />
-          <el-table-column label="操作" width="90"><template #default="scope"><el-button link type="primary" @click="showVersion(scope.row.version)">快照</el-button></template></el-table-column>
+          <el-table-column label="操作" width="90"><template #default="scope"><UiButton link type="primary" @click="showVersion(scope.row.version)">快照</UiButton></template></el-table-column>
         </el-table>
-        <div v-if="detail?.status === 'PENDING'" class="form-actions"><el-button v-if="auth.can('PROVINCE.FILING.RETURN')" type="danger" plain :loading="reviewing" @click="openReturn">退回</el-button><el-button v-if="auth.can('PROVINCE.FILING.APPROVE')" type="primary" :loading="reviewing" @click="approve">通过</el-button></div>
+        <div v-if="detail?.status === 'PENDING'" class="form-actions"><UiButton v-if="auth.can('PROVINCE.FILING.RETURN')" type="danger" plain :loading="reviewing" @click="openReturn">退回</UiButton><UiButton v-if="auth.can('PROVINCE.FILING.APPROVE')" type="primary" :loading="reviewing" @click="approve">通过</UiButton></div>
       </div>
     </el-drawer>
 
-    <el-dialog v-if="auth.can('PROVINCE.FILING.RETURN')" v-model="returnVisible" title="退回备案" width="min(560px, 92vw)"><el-form label-position="top"><el-form-item label="退回理由" required :error="returnError"><el-input v-model="returnReason" type="textarea" :rows="5" maxlength="500" show-word-limit /></el-form-item></el-form><template #footer><el-button @click="returnVisible=false">取消</el-button><el-button type="danger" :loading="reviewing" @click="confirmReturn">确认退回</el-button></template></el-dialog>
-    <el-dialog v-model="snapshotVisible" :title="`备案历史版本 ${snapshot?.version ?? ''}`" width="min(900px, 92vw)"><ProfileSnapshot v-if="snapshot" :profile="snapshot.profile" :region="snapshot.region" :labels="snapshot.profileLabels" /><template #footer><el-button @click="snapshotVisible=false">关闭</el-button></template></el-dialog>
+    <el-dialog v-if="auth.can('PROVINCE.FILING.RETURN')" v-model="returnVisible" title="退回备案" width="min(560px, 92vw)"><el-form label-position="top"><el-form-item label="退回理由" required :error="returnError"><el-input v-model="returnReason" type="textarea" :rows="5" maxlength="500" show-word-limit /></el-form-item></el-form><template #footer><UiButton @click="returnVisible=false">取消</UiButton><UiButton type="danger" :loading="reviewing" @click="confirmReturn">确认退回</UiButton></template></el-dialog>
+    <el-dialog v-model="snapshotVisible" :title="`备案历史版本 ${snapshot?.version ?? ''}`" width="min(900px, 92vw)"><ProfileSnapshot v-if="snapshot" :profile="snapshot.profile" :region="snapshot.region" :labels="snapshot.profileLabels" /><template #footer><UiButton @click="snapshotVisible=false">关闭</UiButton></template></el-dialog>
   </section>
 </template>

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import UiButton from '@/ui/UiButton.vue'
+import UiCard from '@/ui/UiCard.vue'
+import UiMessage from '@/ui/UiMessage.vue'
+import UiTag from '@/ui/UiTag.vue'
 import { InfoFilled } from '@element-plus/icons-vue'
 
 import type { PlaceholderPageConfig } from '@/types/api'
@@ -14,9 +18,9 @@ defineProps<{ config: PlaceholderPageConfig }>()
         <h1>{{ config.title }}</h1>
         <p>{{ config.description }}</p>
       </div>
-      <el-tag type="info">第 1 周仅展示框架</el-tag>
+      <UiTag type="info">第 1 周仅展示框架</UiTag>
     </div>
-    <el-card shadow="never" class="placeholder-card">
+    <UiCard shadow="never" class="placeholder-card">
       <el-empty description="暂无数据，本模块将在后续周次开发">
         <div class="placeholder-actions">
           <el-tooltip
@@ -26,13 +30,13 @@ defineProps<{ config: PlaceholderPageConfig }>()
             placement="top"
           >
             <span>
-              <el-button disabled>{{ action.label }}（第 {{ action.week }} 周）</el-button>
+              <UiButton disabled>{{ action.label }}（第 {{ action.week }} 周）</UiButton>
             </span>
           </el-tooltip>
         </div>
       </el-empty>
-    </el-card>
-    <el-alert
+    </UiCard>
+    <UiMessage
       :icon="InfoFilled"
       title="当前页面不会发送业务请求，也不会写入或伪造业务数据。"
       type="info"

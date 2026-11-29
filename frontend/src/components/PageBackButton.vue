@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiButton from '@/ui/UiButton.vue'
 import { computed } from 'vue'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -30,5 +31,5 @@ function goBack() {
 </script>
 
 <template>
-  <el-button :icon="ArrowLeft" :disabled="!backPath && fallback === route.path" @click="goBack">返回上一页</el-button>
+  <UiButton :icon="ArrowLeft" :disabled="!backPath && fallback === route.path" @click="goBack">返回上一页</UiButton>
 </template>

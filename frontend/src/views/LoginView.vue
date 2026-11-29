@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import LoginField from '@/ui/LoginField.vue'
+import UiButton from '@/ui/UiButton.vue'
+import UiCard from '@/ui/UiCard.vue'
+import UiTag from '@/ui/UiTag.vue'
 import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
@@ -61,32 +65,34 @@ async function submit() {
       <span class="brand-mark" aria-hidden="true">云</span>
       <h1>云南省企业就业失业<br />数据采集系统</h1>
       <ol class="login-flow" aria-label="业务流程">
-        <li>企业填报</li><li>市级审核</li><li>省级汇总与分析</li>
+        <li><i class="pi pi-file-edit" aria-hidden="true" />企业填报</li>
+        <li><i class="pi pi-check-square" aria-hidden="true" />市级审核</li>
+        <li><i class="pi pi-chart-bar" aria-hidden="true" />省级汇总与分析</li>
       </ol>
     </section>
-    <el-card class="login-card" shadow="never">
+    <UiCard class="login-card" shadow="never">
       <div class="login-card__header">
         <div>
           <h2>用户登录</h2>
           <p>请输入系统账号和密码</p>
         </div>
-        <el-tag v-if="isMock" type="warning">本地演示</el-tag>
+        <UiTag v-if="isMock" type="warning">本地演示</UiTag>
       </div>
       <el-form ref="formRef" :model="form" :rules="rules" label-position="top" size="large" @keyup.enter="submit">
         <el-form-item label="登录账号" prop="username">
-          <el-input v-model="form.username" maxlength="64" autocomplete="username" placeholder="请输入账号" />
+          <LoginField v-model="form.username" maxlength="64" autocomplete="username" placeholder="请输入账号" />
         </el-form-item>
         <el-form-item label="密码" prop="password">
-          <el-input v-model="form.password" type="password" autocomplete="current-password" show-password placeholder="请输入密码" />
+          <LoginField v-model="form.password" password autocomplete="current-password" placeholder="请输入密码" />
         </el-form-item>
-        <el-button type="primary" class="login-submit" :loading="loading" @click="submit">登录</el-button>
+        <UiButton type="primary" class="login-submit" :loading="loading" @click="submit">登录</UiButton>
       </el-form>
       <div v-if="isMock" class="mock-accounts">
         <span>演示账号（密码统一为 Demo@123456）</span>
-        <el-button v-for="account in mockAccounts" :key="account.username" text type="primary" @click="fillMock(account.username)">
+        <UiButton v-for="account in mockAccounts" :key="account.username" text type="primary" @click="fillMock(account.username)">
           {{ account.displayName }}
-        </el-button>
+        </UiButton>
       </div>
-    </el-card>
+    </UiCard>
   </main>
 </template>

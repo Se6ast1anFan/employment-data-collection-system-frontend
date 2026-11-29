@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import UiButton from '@/ui/UiButton.vue'
+import UiCard from '@/ui/UiCard.vue'
+import UiMessage from '@/ui/UiMessage.vue'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { nextTick, onActivated, onMounted, ref } from 'vue'
 import { onBeforeRouteLeave, useRoute } from 'vue-router'
@@ -168,8 +171,8 @@ onMounted(async () => {
   <section>
     <h1>按调查期汇总与有效数据</h1>
     <p>只统计本省已省审通过、未作废报表的最新提交版本，人数和原因使用有效修订值。净变化＝调查期人数－建档期人数。</p>
-    <el-alert v-if="error" :title="error" type="error" :closable="false" />
-    <el-card v-loading="busy" shadow="never">
+    <UiMessage v-if="error" :title="error" type="error" :closable="false" />
+    <UiCard v-loading="busy" shadow="never">
       <el-form inline :disabled="busy" @submit.prevent="load()">
         <el-form-item label="调查期">
           <el-select v-if="auth.can('PROVINCE.PERIOD.READ')" v-model="periodCode" style="width:260px">
@@ -178,7 +181,7 @@ onMounted(async () => {
           <el-input v-else v-model="periodCode" maxlength="32" placeholder="输入调查期代码" />
         </el-form-item>
         <el-form-item label="地区子树"><RegionPicker v-model="regionCode" any-level @region-level="regionLevel = $event" /></el-form-item>
-        <el-button type="primary" native-type="submit" :disabled="busy">查询 / 刷新</el-button>
+        <UiButton type="primary" native-type="submit" :disabled="busy">查询 / 刷新</UiButton>
       </el-form>
       <template v-if="summary">
         <h2>{{ summary.periodLabel }}</h2>
@@ -215,7 +218,7 @@ onMounted(async () => {
                 :label="city.cityName" :value="city.cityRegionCode" />
             </el-select>
           </el-form-item>
-          <el-button v-if="auth.can('PROVINCE.DATA.EXPORT')" :disabled="busy" @click="exportFile('reports')">导出全部匹配报表 Excel</el-button>
+          <UiButton v-if="auth.can('PROVINCE.DATA.EXPORT')" :disabled="busy" @click="exportFile('reports')">导出全部匹配报表 Excel</UiButton>
         </el-form>
         <el-table :data="reports" empty-text="暂无符合条件的报表">
           <SortableTableColumn prop="reportId" label="报表ID" />
@@ -251,7 +254,7 @@ onMounted(async () => {
 
         <h2>报送期企业信息</h2>
         <p>用于核对每份有效报表提交时的企业备案资料，包括所属行业、企业性质和联系方式。缺少历史备案版本时，列表会标明资料来源。</p>
-        <el-button v-if="auth.can('PROVINCE.DATA.EXPORT')" :disabled="busy" @click="exportFile('enterprise-info')">导出全部匹配企业信息 Excel</el-button>
+        <UiButton v-if="auth.can('PROVINCE.DATA.EXPORT')" :disabled="busy" @click="exportFile('enterprise-info')">导出全部匹配企业信息 Excel</UiButton>
         <el-table :data="enterprises" empty-text="暂无符合条件的企业信息">
           <SortableTableColumn :prop="field" :sort-labels="field === 'filingSource' ? sourceLabels : undefined" v-for="(label, field) in enterpriseColumns" :key="field" :label="label" min-width="150">
             <template #default="{ row }">{{ field === 'filingSource' ? sourceLabels[row.filingSource as keyof typeof sourceLabels] : row[field] ?? '—' }}</template>
@@ -261,7 +264,7 @@ onMounted(async () => {
           @update:current-page="changeEnterprisePage" />
       </template>
       <el-empty v-else description="请选择调查期并查询" />
-    </el-card>
+    </UiCard>
     <h2>按报表 ID 追溯</h2>
     <p>已作废报表仍可凭原报表 ID 查看原值、修订和作废记录。</p>
     <el-input v-model="traceId" placeholder="报表 ID" style="width:220px" />

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import UiButton from '@/ui/UiButton.vue'
+import UiCard from '@/ui/UiCard.vue'
+import UiMessage from '@/ui/UiMessage.vue'
 import { reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 
@@ -62,8 +65,8 @@ function reset() {
     <div class="page-heading">
       <div><p class="eyebrow">第二周企业备案</p><h1>创建企业账号</h1><p>由省级管理部门创建企业组织、登录账号并固定所属地区。</p></div>
     </div>
-    <el-alert title="当前 HTTP 联调环境只能使用匿名演示口令和资料；真实数据接入前必须启用 HTTPS。" type="warning" :closable="false" show-icon />
-    <el-card shadow="never" class="business-card">
+    <UiMessage title="当前 HTTP 联调环境只能使用匿名演示口令和资料；真实数据接入前必须启用 HTTPS。" type="warning" :closable="false" show-icon />
+    <UiCard shadow="never" class="business-card">
       <el-form label-position="top" @keyup.enter="submit">
         <el-row :gutter="18">
           <el-col :xs="24" :md="12"><el-form-item label="登录账号" required :error="fieldErrors.username"><el-input v-model="form.username" maxlength="64" /></el-form-item></el-col>
@@ -71,9 +74,9 @@ function reset() {
           <el-col :xs="24" :md="12"><el-form-item label="企业名称" required :error="fieldErrors.orgName"><el-input v-model="form.orgName" maxlength="120" /></el-form-item></el-col>
           <el-col :xs="24" :md="12"><el-form-item label="所属地区" required :error="fieldErrors.regionCode"><RegionPicker v-model="form.regionCode" /></el-form-item></el-col>
         </el-row>
-        <div class="form-actions"><el-button @click="reset">重置</el-button><el-button type="primary" :loading="loading" @click="submit">创建账号</el-button></div>
+        <div class="form-actions"><UiButton @click="reset">重置</UiButton><UiButton type="primary" :loading="loading" @click="submit">创建账号</UiButton></div>
       </el-form>
-    </el-card>
+    </UiCard>
     <el-result v-if="created" icon="success" title="企业账号已创建" sub-title="初始口令不会回显或保存，请由建号人线下交付。">
       <template #extra><el-descriptions :column="1" border><el-descriptions-item label="登录账号">{{ created.username }}</el-descriptions-item><el-descriptions-item label="企业名称">{{ created.orgName }}</el-descriptions-item><el-descriptions-item label="所属地区">{{ formatRegion(created.region) }}</el-descriptions-item></el-descriptions></template>
     </el-result>

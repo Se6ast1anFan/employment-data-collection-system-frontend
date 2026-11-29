@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import UiButton from '@/ui/UiButton.vue'
+import UiCard from '@/ui/UiCard.vue'
+import UiMessage from '@/ui/UiMessage.vue'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -182,17 +185,17 @@ onMounted(async () => {
     <div class="page-heading">
       <div><h1>就业数据分析</h1><p>分析本省已省审通过、未作废的最新提交版本，使用当前有效修订值。</p></div>
       <div class="heading-actions">
-        <el-button v-if="demo" :disabled="busy" @click="previewDemo">载入演示样本</el-button>
-        <el-button v-if="canReadPeriods" :disabled="busy" @click="loadPeriods">刷新调查期</el-button>
+        <UiButton v-if="demo" :disabled="busy" @click="previewDemo">载入演示样本</UiButton>
+        <UiButton v-if="canReadPeriods" :disabled="busy" @click="loadPeriods">刷新调查期</UiButton>
       </div>
     </div>
     <p v-if="!canReadPeriods" class="muted">可按调查期代码查询。连续趋势和日历周期对比需要调查期查看权限。</p>
-    <el-alert v-if="error" :title="error" type="error" :closable="false" show-icon />
+    <UiMessage v-if="error" :title="error" type="error" :closable="false" show-icon />
     <ul v-if="Object.keys(fieldErrors).length" role="alert"><li v-for="(message, key) in fieldErrors" :key="key">{{ message }}</li></ul>
     <div class="analysis-tabs" role="group" aria-label="分析方式">
-      <el-button v-for="(label, key) in modes" v-show="canReadPeriods || key !== 'trend'" :key="key" :type="mode === key ? 'primary' : 'default'" :aria-pressed="mode === key" :disabled="busy" @click="mode = key">{{ label }}</el-button>
+      <UiButton v-for="(label, key) in modes" v-show="canReadPeriods || key !== 'trend'" :key="key" :type="mode === key ? 'primary' : 'default'" :aria-pressed="mode === key" :disabled="busy" @click="mode = key">{{ label }}</UiButton>
     </div>
-    <el-card shadow="never" v-loading="busy">
+    <UiCard shadow="never" v-loading="busy">
       <el-form label-position="top" :disabled="busy" @submit.prevent="query">
         <div v-if="mode === 'compare' && canReadPeriods" class="comparison-controls">
           <el-form-item label="比较粒度" class="comparison-grain">
@@ -243,11 +246,11 @@ onMounted(async () => {
         <p v-if="mode !== 'cities'" class="muted">性质、行业使用两级备案代码。父级包含其子项，父子代码同时填写时须匹配。分析优先采用报表提交时的备案版本。</p>
         <p v-if="mode === 'compare' && grain !== 'period'" class="muted">{{ calendarOptions.error || '按调查期开始日（北京时间）归组。各组独立取样，企业在组内去重，岗位按组内各期累计人次计算。' }}</p>
         <p v-if="mode === 'trend'" class="muted">自动纳入起止之间相邻的 2 至 24 个调查期，无样本期次也会保留。</p>
-        <div class="form-actions"><el-button :disabled="busy" @click="clearFilters">清除样本条件</el-button><el-button type="primary" native-type="submit" :disabled="busy">查询 / 刷新分析</el-button></div>
+        <div class="form-actions"><UiButton :disabled="busy" @click="clearFilters">清除样本条件</UiButton><UiButton type="primary" native-type="submit" :disabled="busy">查询 / 刷新分析</UiButton></div>
       </el-form>
-    </el-card>
+    </UiCard>
 
-    <el-card class="business-card analysis-result" shadow="never" :aria-busy="busy">
+    <UiCard class="business-card analysis-result" shadow="never" :aria-busy="busy">
       <template v-if="mode === 'cities' && cities">
         <h2>{{ cities.periodLabel }} · 各市企业数量</h2>
         <p class="result-context">统计范围 {{ cities.regionCode || '全省' }}。占比保留两位小数，合计可能略有误差。</p>
@@ -307,7 +310,7 @@ onMounted(async () => {
         <MetricsTable :rows="trendRows" :link-periods="auth.can('PROVINCE.DATA.READ')" />
       </template>
       <el-empty v-else :description="mode === 'compare' ? '选择比较粒度和两个比较范围后查询' : '请选择调查期并查询'" />
-    </el-card>
+    </UiCard>
     <p class="muted">岗位净变化＝调查期总岗位－建档期总岗位。岗位减少总数只累计减员。岗位变化占比＝净变化 ÷ 建档期总岗位 × 100%。报表修订或作废后，重新查询可更新结果。</p>
   </section>
 </template>
@@ -315,7 +318,7 @@ onMounted(async () => {
 <style scoped>
 .analysis-tabs, .chart-controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .analysis-tabs { margin: 16px 0; }
-.analysis-tabs .el-button { margin-left: 0; }
+.analysis-tabs .ui-button { margin-left: 0; }
 .analysis-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 0 16px; }
 .comparison-controls { display: flex; flex-wrap: wrap; gap: 0 24px; }
 .reference-period { margin: 0; width: 100%; padding: 0 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--canvas); }

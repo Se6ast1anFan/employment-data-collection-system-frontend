@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import UiButton from '@/ui/UiButton.vue'
+import UiMessage from '@/ui/UiMessage.vue'
+import UiTag from '@/ui/UiTag.vue'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
@@ -104,10 +107,10 @@ onMounted(async () => {
   <section class="work-overview">
     <div class="page-heading">
       <div><h1>工作概览</h1><p>{{ auth.user?.orgName }} · {{ roleNames[role] }}</p></div>
-      <el-button :disabled="busy" @click="load">刷新概览</el-button>
+      <UiButton :disabled="busy" @click="load">刷新概览</UiButton>
     </div>
-    <el-alert v-if="error" :title="error" type="error" :closable="false" />
-    <el-alert v-if="periodError" :title="periodError" type="warning" :closable="false" />
+    <UiMessage v-if="error" :title="error" type="error" :closable="false" />
+    <UiMessage v-if="periodError" :title="periodError" type="warning" :closable="false" />
     <div v-loading="busy" :aria-busy="busy" class="overview-stack">
       <section v-if="role !== 'ENTERPRISE'" class="period-band" aria-label="调查期">
       <el-form inline :disabled="busy" @submit.prevent="load">
@@ -117,17 +120,17 @@ onMounted(async () => {
           </el-select>
           <el-input v-else v-model="periodCode" maxlength="32" placeholder="留空读取默认调查期" />
         </el-form-item>
-        <el-button native-type="submit">查看期次</el-button>
+        <UiButton native-type="submit">查看期次</UiButton>
       </el-form>
       <div v-if="selected" class="period-summary">
         <div><strong>{{ selected.periodLabel }}</strong><span class="muted">{{ selected.periodCode }}</span></div>
-        <el-tag :type="selected.windowStatus === 'OPEN' ? 'success' : 'info'">{{ windowLabels[selected.windowStatus] || selected.windowStatus }}</el-tag>
+        <UiTag :type="selected.windowStatus === 'OPEN' ? 'success' : 'info'">{{ windowLabels[selected.windowStatus] || selected.windowStatus }}</UiTag>
         <span>截止 {{ formatBeijingTime(selected.deadlineAt) }}（北京时间）</span>
       </div>
-      <el-alert v-else-if="ready" title="暂无调查期" type="info" :closable="false" />
+      <UiMessage v-else-if="ready" title="暂无调查期" type="info" :closable="false" />
       </section>
-      <section v-if="role === 'ENTERPRISE'" class="overview-panel">
-        <h2>本期填报</h2>
+      <section v-if="role === 'ENTERPRISE'" class="overview-panel overview-panel--wide overview-panel--blue">
+        <h2><i class="pi pi-file-edit" aria-hidden="true" />本期填报</h2>
         <div class="progress-summary" :class="{ 'progress-summary--returned': isReturned }">
           <div>
             <strong role="status">{{ homeLabel }}</strong>
@@ -135,7 +138,7 @@ onMounted(async () => {
             <p v-if="isReturned" class="muted">退回原因：{{ enterprise?.homeReturnReason || '未填写备注' }}</p>
           </div>
           <router-link v-if="enterprise?.homeNextAction?.enabled && target(enterprise.homeNextAction)" class="overview-primary" :to="target(enterprise.homeNextAction)!">{{ homeActionLabel }}</router-link>
-          <el-button v-else-if="error" @click="load">重新读取</el-button>
+          <UiButton v-else-if="error" @click="load">重新读取</UiButton>
         </div>
         <template v-if="enterprise">
         <div class="overview-links">
@@ -146,13 +149,13 @@ onMounted(async () => {
         </div>
         </template>
       </section>
-      <section v-if="city" class="overview-panel">
-        <h2>本市填报进度</h2>
+      <section v-if="city" class="overview-panel overview-panel--green">
+        <h2><i class="pi pi-chart-line" aria-hidden="true" />本市填报进度</h2>
         <CoverageMeter v-if="selected" :counts="city" />
         <p v-else class="muted">暂无调查期</p>
       </section>
-      <section v-if="city" class="overview-panel">
-        <h2>辖区审核队列</h2>
+      <section v-if="city" class="overview-panel overview-panel--purple">
+        <h2><i class="pi pi-list-check" aria-hidden="true" />辖区审核队列</h2>
         <dl class="overview-counters">
           <div v-for="(label, key) in cityCards" :key="key">
             <dt>{{ label }}</dt>
@@ -171,14 +174,14 @@ onMounted(async () => {
         </div>
       </section>
       <template v-if="province">
-        <section class="overview-panel">
+        <section class="overview-panel overview-panel--wide overview-panel--blue">
         <div class="city-progress-heading">
-          <h2>分市上报进度</h2>
+          <h2><i class="pi pi-chart-bar" aria-hidden="true" />分市上报进度</h2>
           <div class="heading-actions city-progress-actions">
-            <el-button :aria-expanded="cityProgressExpanded" aria-controls="province-city-progress"
+            <UiButton :aria-expanded="cityProgressExpanded" aria-controls="province-city-progress"
               @click="cityProgressExpanded = !cityProgressExpanded">
               {{ cityProgressExpanded ? '收起城市明细' : '展开城市明细' }}
-            </el-button>
+            </UiButton>
             <router-link v-if="selected && auth.can('PROVINCE.NOTICE.READ') && auth.can('PROVINCE.NOTICE.CREATE')"
               class="overview-primary" :to="{ path: '/province/notices', query: { reminderPeriod: selected.periodCode } }">
               群发催报通知
@@ -187,10 +190,10 @@ onMounted(async () => {
         </div>
         <div v-if="selected" class="period-band"><strong>全省合计</strong><CoverageMeter :counts="province.provinceTotals" /></div>
         <div v-show="cityProgressExpanded" id="province-city-progress" class="city-progress-detail">
-          <el-button v-if="selected" class="city-progress-filter" :disabled="!completedCityCount && !hideCompletedCities"
+          <UiButton v-if="selected" class="city-progress-filter" :disabled="!completedCityCount && !hideCompletedCities"
             @click="hideCompletedCities = !hideCompletedCities">
             {{ hideCompletedCities ? '显示已报齐城市' : '隐藏已报齐城市' }}（{{ completedCityCount }}）
-          </el-button>
+          </UiButton>
           <el-table :data="hideCompletedCities ? incompleteCityRows : cityRows"
             :empty-text="hideCompletedCities && completedCityCount ? '本期城市均已报齐，可点击显示查看' : '暂无各市上报记录'">
             <SortableTableColumn prop="cityName" label="城市" min-width="145"><template #default="{ row }"><router-link v-if="selected" :to="{path:'/province/enterprise-progress',query:{periodCode:selected.periodCode,cityCode:row.cityCode}}">{{ row.cityName }}</router-link><span v-else>{{ row.cityName }}</span></template></SortableTableColumn>
@@ -205,8 +208,8 @@ onMounted(async () => {
           <router-link v-if="auth.can('PROVINCE.ANALYSIS.READ')" to="/province/olap">多维分析</router-link>
         </div>
         </section>
-        <section class="overview-panel">
-          <h2>省级待办与审核结果</h2>
+        <section class="overview-panel overview-panel--purple" :class="{ 'overview-panel--wide': !auth.can('PROVINCE.NATIONAL.READ') }">
+          <h2><i class="pi pi-list-check" aria-hidden="true" />省级待办与审核结果</h2>
           <dl class="overview-counters">
             <div><dt>备案待审</dt><dd><router-link v-if="auth.can('PROVINCE.FILING.READ')" :to="{path:'/province/filings',query:{status:'PENDING'}}">{{ province.pendingFilingCount }}<span>查看待审备案</span></router-link><template v-else>{{ province.pendingFilingCount }}</template></dd></div>
             <div><dt>报表待审</dt><dd><router-link v-if="selected && auth.can('PROVINCE.REPORT.READ')" :to="{path:'/province/reports',query:{periodCode:selected.periodCode}}">{{ province.pendingReportCount }}<span>查看待审报表</span></router-link><template v-else>{{ province.pendingReportCount }}</template></dd></div>
@@ -214,8 +217,8 @@ onMounted(async () => {
           </dl>
           <p class="muted">备案待审按当前备案统计，报表数量按所选调查期统计。</p>
         </section>
-        <section v-if="auth.can('PROVINCE.NATIONAL.READ')" class="overview-panel">
-          <h2>国家上报 <el-tag type="warning">内部模拟</el-tag></h2>
+        <section v-if="auth.can('PROVINCE.NATIONAL.READ')" class="overview-panel overview-panel--orange">
+          <h2><i class="pi pi-send" aria-hidden="true" />国家上报 <UiTag type="warning">内部模拟</UiTag></h2>
           <p>在国家上报页核对本期覆盖、代填来源和模拟批次。</p>
           <router-link :to="nationalBatchLocation(selected?.periodCode, province.nationalReportCard?.batchId)">
             {{ province.nationalReportCard?.batchId ? '查看模拟批次' : '查看国家上报' }}

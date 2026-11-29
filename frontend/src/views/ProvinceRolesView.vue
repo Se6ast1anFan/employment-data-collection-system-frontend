@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import UiButton from '@/ui/UiButton.vue'
+import UiCard from '@/ui/UiCard.vue'
+import UiMessage from '@/ui/UiMessage.vue'
+import UiTag from '@/ui/UiTag.vue'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { roleNames } from '@/config/navigation'
@@ -159,33 +163,33 @@ onMounted(() => load())
   <section class="admin-workbench">
     <div class="page-heading">
       <div><h1>角色与权限</h1><p>按身份层级管理功能角色及其业务权限。</p></div>
-      <el-button v-if="can('CREATE')" type="primary" @click="edit(true)">创建功能角色</el-button>
+      <UiButton v-if="can('CREATE')" type="primary" @click="edit(true)">创建功能角色</UiButton>
     </div>
-    <el-alert v-if="error" :title="error" type="error" :closable="false" />
-    <el-alert v-if="notice" :title="notice" type="success" :closable="false" />
-    <el-card shadow="never" v-loading="busy">
+    <UiMessage v-if="error" :title="error" type="error" :closable="false" />
+    <UiMessage v-if="notice" :title="notice" type="success" :closable="false" />
+    <UiCard shadow="never" v-loading="busy">
       <el-form class="admin-filters" label-position="top" :disabled="busy" @submit.prevent="search">
         <el-form-item label="角色名称"><el-input v-model="filters.keyword" maxlength="50" clearable /></el-form-item>
         <el-form-item label="身份层级"><el-select v-model="filters.level" clearable placeholder="全部层级">
           <el-option v-for="(label, key) in roleNames" :key="key" :label="label" :value="key" />
         </el-select></el-form-item>
-        <div class="admin-filter-actions"><el-button type="primary" native-type="submit">查询</el-button><el-button @click="clear">清除</el-button></div>
+        <div class="admin-filter-actions"><UiButton type="primary" native-type="submit">查询</UiButton><UiButton @click="clear">清除</UiButton></div>
       </el-form>
       <el-table :data="rows" row-key="id" empty-text="暂无匹配角色">
         <SortableTableColumn prop="name" label="角色名称" min-width="160" />
         <SortableTableColumn prop="level" :sort-labels="roleNames" label="身份层级" min-width="110"><template #default="{ row }">{{ roleNames[(row as AdminRole).level] }}</template></SortableTableColumn>
         <SortableTableColumn prop="assignedUserCount" label="使用账号数" min-width="110" />
         <SortableTableColumn prop="systemProtected" :sort-value="row => row.systemProtected ? '系统默认' : '自定义'" label="保护状态" min-width="220"><template #default="{ row }">
-          <el-tag v-if="row.systemProtected" type="info">系统默认，不能修改或删除</el-tag><span v-else>自定义</span>
+          <UiTag v-if="row.systemProtected" type="info">系统默认，不能修改或删除</UiTag><span v-else>自定义</span>
         </template></SortableTableColumn>
-        <el-table-column label="操作" width="90" fixed="right"><template #default="{ row }"><el-button link type="primary" @click="read(row.id)">详情</el-button></template></el-table-column>
+        <el-table-column label="操作" width="90" fixed="right"><template #default="{ row }"><UiButton link type="primary" @click="read(row.id)">详情</UiButton></template></el-table-column>
       </el-table>
       <el-pagination :current-page="page" :page-size="size" :total="total" :disabled="busy" layout="total,prev,pager,next" @current-change="load" />
-    </el-card>
+    </UiCard>
 
     <el-dialog v-model="open" :title="dialog ? titles[dialog] : ''" width="min(760px, 94vw)"
       :close-on-click-modal="!saving" :close-on-press-escape="!saving" :show-close="!saving">
-      <el-alert v-if="dialogError" :title="dialogError" type="error" :closable="false" />
+      <UiMessage v-if="dialogError" :title="dialogError" type="error" :closable="false" />
       <div v-if="selected" class="admin-subject">
         <strong>{{ selected.name }}</strong><span>{{ roleNames[selected.level] }} / {{ selected.assignedUserCount }} 个使用账号</span>
       </div>
@@ -195,7 +199,7 @@ onMounted(() => load())
         <ul class="admin-permissions"><li v-for="code in selected.permissionCodes" :key="code">{{ permissionNames.get(code) ?? code }}</li></ul>
         <template v-if="auth.can('PROVINCE.USER.READ')">
           <h3>已分配账号</h3>
-          <el-alert v-if="userError" :title="userError" type="error" :closable="false" />
+          <UiMessage v-if="userError" :title="userError" type="error" :closable="false" />
           <el-table :data="assignedUsers" v-loading="userBusy" empty-text="暂无已分配账号">
             <SortableTableColumn prop="username" label="用户名" min-width="125" />
             <SortableTableColumn prop="displayName" label="显示姓名" min-width="120" />
@@ -240,15 +244,15 @@ onMounted(() => load())
       </template>
       <template #footer>
         <template v-if="dialog === 'detail' && selected && !selected.systemProtected">
-          <el-button v-if="can('UPDATE')" :disabled="saving" @click="edit(false)">修改角色</el-button>
-          <el-button v-if="can('DELETE')" :disabled="saving" type="danger" plain @click="prepareDelete">删除角色</el-button>
+          <UiButton v-if="can('UPDATE')" :disabled="saving" @click="edit(false)">修改角色</UiButton>
+          <UiButton v-if="can('DELETE')" :disabled="saving" type="danger" plain @click="prepareDelete">删除角色</UiButton>
         </template>
         <template v-else-if="dialog && dialog !== 'detail'">
-          <el-button :disabled="saving" @click="open = false">取消</el-button>
-          <el-button :type="dialog === 'delete' ? 'danger' : 'primary'" :loading="saving"
+          <UiButton :disabled="saving" @click="open = false">取消</UiButton>
+          <UiButton :type="dialog === 'delete' ? 'danger' : 'primary'" :loading="saving"
             :disabled="dialog === 'delete' && !!selected?.assignedUserCount && !replacement" @click="save">
             {{ dialog === 'delete' ? '确认删除角色' : '保存角色' }}
-          </el-button>
+          </UiButton>
         </template>
       </template>
     </el-dialog>

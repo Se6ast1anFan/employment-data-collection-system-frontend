@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import UiButton from '@/ui/UiButton.vue'
+import UiCard from '@/ui/UiCard.vue'
+import UiMessage from '@/ui/UiMessage.vue'
+import UiTag from '@/ui/UiTag.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -114,11 +118,11 @@ onMounted(load)
   <section v-loading="loading">
     <div class="page-heading">
       <div><p class="eyebrow">第二周企业备案</p><h1>企业基本信息</h1><p>填写备案资料，保存草稿后提交省级审核。</p></div>
-      <div class="heading-actions"><el-tag>{{ statusText }}</el-tag><el-button @click="router.push('/enterprise/filing')">查看备案状态</el-button></div>
+      <div class="heading-actions"><UiTag>{{ statusText }}</UiTag><UiButton @click="router.push('/enterprise/filing')">查看备案状态</UiButton></div>
     </div>
-    <el-alert v-if="options?.demo && apiMode === 'real'" title="后端仍返回演示字典，正式选项待发布。" type="warning" :closable="false" show-icon />
-    <el-alert v-if="profileData && !editable" title="当前备案状态下资料只读；状态变化后请刷新页面。" type="info" :closable="false" show-icon />
-    <el-card shadow="never" class="business-card">
+    <UiMessage v-if="options?.demo && apiMode === 'real'" title="后端仍返回演示字典，正式选项待发布。" type="warning" :closable="false" show-icon />
+    <UiMessage v-if="profileData && !editable" title="当前备案状态下资料只读；状态变化后请刷新页面。" type="info" :closable="false" show-icon />
+    <UiCard shadow="never" class="business-card">
       <el-form label-position="top" :disabled="!editable || !canSave">
         <el-row :gutter="18">
           <el-col :span="24"><el-form-item label="所属地区（不可修改）"><el-input :model-value="formatRegion(profileData?.region)" disabled /></el-form-item></el-col>
@@ -141,8 +145,8 @@ onMounted(load)
           <el-col :xs="24" :md="8"><el-form-item label="传真" required :error="fieldErrors.fax"><el-input v-model="form.fax" placeholder="区号-电话号码" /></el-form-item></el-col>
           <el-col :xs="24" :md="8"><el-form-item label="EMAIL（选填）" :error="fieldErrors.email"><el-input v-model="form.email" /></el-form-item></el-col>
         </el-row>
-        <div class="form-actions"><span v-if="profileData?.updatedAt" class="muted">最近保存：{{ formatBeijingTime(profileData.updatedAt) }}</span><el-button v-if="canSave" :loading="saving" :disabled="!editable" @click="saveDraft()">保存草稿</el-button><el-button v-if="canSubmit" type="primary" :loading="submitting" :disabled="!editable || (!canSave && !profileData?.currentVersion)" @click="submitFiling">提交备案</el-button></div>
+        <div class="form-actions"><span v-if="profileData?.updatedAt" class="muted">最近保存：{{ formatBeijingTime(profileData.updatedAt) }}</span><UiButton v-if="canSave" :loading="saving" :disabled="!editable" @click="saveDraft()">保存草稿</UiButton><UiButton v-if="canSubmit" type="primary" :loading="submitting" :disabled="!editable || (!canSave && !profileData?.currentVersion)" @click="submitFiling">提交备案</UiButton></div>
       </el-form>
-    </el-card>
+    </UiCard>
   </section>
 </template>

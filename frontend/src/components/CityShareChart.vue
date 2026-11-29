@@ -4,7 +4,7 @@ import type { CitiesAnalysis } from '@/types/week6'
 import { percentText } from '@/utils/week6'
 
 const props = defineProps<{ data: CitiesAnalysis }>()
-const colors = ['var(--accent)', '#36846d', '#ad7025', '#73538d', '#aa534b', '#6a899a', '#788245', '#46679b']
+const colors = ['var(--accent)', '#208466', '#c07926', '#8153bf', '#ce4e75', '#427c9a', '#758333', '#565bc0']
 const slices = computed(() => {
   let position = 0
   return props.data.cities.map((city, index) => {
@@ -30,7 +30,7 @@ const slices = computed(() => {
 </template>
 
 <style scoped>
-.pie-figure { margin: 16px 0; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--canvas); }
+.pie-figure { margin: 16px 0; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: #f2f6fd; }
 .pie-figure figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; padding: 12px 15px; border-bottom: 1px solid var(--line); }
 .pie-figure figcaption span { color: var(--muted); font-size: 13px; }
 .pie-layout { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; padding: 18px; background: var(--surface); }

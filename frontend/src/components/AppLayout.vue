@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiButton from '@/ui/UiButton.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Expand, Fold, Menu, SwitchButton } from '@element-plus/icons-vue'
@@ -39,6 +40,15 @@ const groupPaths = {
     ['notices', 'users', 'roles', 'monitor'],
   ],
 }
+const navigationIcons: Record<string, string> = {
+  home: 'home', profile: 'id-card', filing: 'verified', 'report/new': 'file-edit',
+  'report/batch': 'inbox', 'report/history': 'history', notices: 'bell',
+  'enterprise-accounts/new': 'user-plus', filings: 'briefcase', periods: 'calendar',
+  reports: 'list-check', 'enterprise-progress': 'chart-line', accounts: 'address-book',
+  summary: 'th-large', analysis: 'chart-bar', olap: 'box', national: 'send',
+  users: 'users', roles: 'shield', monitor: 'gauge',
+}
+const homeMenu = computed(() => menus.value.find(item => item.path.endsWith('/home')))
 const groups = computed(() => {
   const currentRole = role.value
   if (!currentRole) return []
@@ -84,19 +94,25 @@ function logout() {
   <div class="app-shell" :class="{ 'app-shell--collapsed': desktopCollapsed }" @keydown.esc="closeMenu(true)">
     <header class="app-header">
       <div class="header-context">
-        <el-button text class="desktop-nav-toggle" :icon="desktopCollapsed ? Expand : Fold" :aria-label="desktopCollapsed ? '展开侧边栏' : '收起侧边栏'" :aria-expanded="!desktopCollapsed" aria-controls="role-navigation" @click="desktopCollapsed = !desktopCollapsed" />
+        <UiButton text class="desktop-nav-toggle" :icon="desktopCollapsed ? Expand : Fold" :aria-label="desktopCollapsed ? '展开侧边栏' : '收起侧边栏'" :aria-expanded="!desktopCollapsed" aria-controls="role-navigation" @click="desktopCollapsed = !desktopCollapsed" />
         <button ref="menuToggle" type="button" class="nav-toggle" :aria-expanded="menuOpen" aria-controls="role-navigation" @click="toggleMenu">
           <el-icon aria-hidden="true"><Menu /></el-icon> 菜单
         </button>
         <PageBackButton />
-        <span class="header-title">{{ route.meta.title }}</span>
+        <nav class="header-breadcrumb" aria-label="当前位置">
+          <template v-if="homeMenu && route.path !== homeMenu.path">
+            <router-link :to="homeMenu.path" class="breadcrumb-home">{{ homeMenu.label }}</router-link>
+            <i class="pi pi-angle-right" aria-hidden="true" />
+          </template>
+          <span class="header-title" aria-current="page">{{ route.meta.title }}</span>
+        </nav>
       </div>
       <div class="header-user">
         <div class="user-summary">
           <strong>{{ auth.user?.displayName }}</strong>
           <span>{{ auth.user?.orgName }}</span>
         </div>
-        <el-button :icon="SwitchButton" @click="logout">退出</el-button>
+        <UiButton :icon="SwitchButton" @click="logout">退出</UiButton>
       </div>
     </header>
     <aside class="app-sidebar" :class="{ 'app-sidebar--open': menuOpen }">
@@ -107,7 +123,10 @@ function logout() {
       <nav id="role-navigation" ref="navigation" class="role-menu" aria-label="业务导航">
         <div v-for="group in groups" :key="group.label" class="nav-group">
           <p v-if="group.label" class="nav-group-title">{{ group.label }}</p>
-          <router-link v-for="item in group.items" :key="item.path" :to="item.path" class="nav-link" @click="closeMenu(true)">{{ item.label }}</router-link>
+          <router-link v-for="item in group.items" :key="item.path" :to="item.path" class="nav-link" @click="closeMenu(true)">
+            <span class="nav-icon"><i class="pi" :class="'pi-' + (navigationIcons[item.path.split('/').slice(2).join('/')] ?? 'file')" aria-hidden="true" /></span>
+            <span>{{ item.label }}</span>
+          </router-link>
         </div>
       </nav>
     </aside>

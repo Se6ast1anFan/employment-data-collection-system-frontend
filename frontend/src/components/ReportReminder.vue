@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import UiButton from '@/ui/UiButton.vue'
+import UiMessage from '@/ui/UiMessage.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { ApiError } from '@/services/api'
 import { reportProvider } from '@/services/report'
@@ -82,7 +84,7 @@ watch(() => props.initialPeriodCode, code => { if (code) show(code) }, { immedia
 </script>
 
 <template>
-    <el-button :disabled="disabled" @click="show()">群发催报通知</el-button>
+    <UiButton :disabled="disabled" @click="show()">群发催报通知</UiButton>
     <el-dialog v-model="open" title="群发催报通知" width="min(700px, 96vw)"
       :close-on-click-modal="!busy" :close-on-press-escape="!busy" :show-close="!busy" @close="emit('closed')">
       <el-form id="report-reminder-form" label-position="top" :disabled="busy" @submit.prevent="send">
@@ -107,10 +109,10 @@ watch(() => props.initialPeriodCode, code => { if (code) show(code) }, { immedia
         <div class="reminder-preview">
           <p v-if="preview" class="muted" role="status">{{ hasRecipients ? `预计送达 ${preview.cityCount} 个市州、${preview.enterpriseCount} 家企业` : '当前范围没有需要催报的收件组织。' }}</p>
           <p v-else-if="busy" class="muted" role="status">正在读取收件范围…</p>
-          <el-alert v-if="error" type="error" :title="error" :closable="false" show-icon />
-          <el-button v-if="!preview && !busy && periodCode.trim()" link type="primary" @click="refreshPreview">
+          <UiMessage v-if="error" type="error" :title="error" :closable="false" show-icon />
+          <UiButton v-if="!preview && !busy && periodCode.trim()" link type="primary" @click="refreshPreview">
             {{ error ? '重新预览' : '预览收件范围' }}
-          </el-button>
+          </UiButton>
         </div>
         <el-form-item label="通知标题" required :error="validation.title">
           <el-input v-model="fields.title" placeholder="标题必填，最多50字" />
@@ -122,8 +124,8 @@ watch(() => props.initialPeriodCode, code => { if (code) show(code) }, { immedia
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button :disabled="busy" @click="open = false">取消</el-button>
-        <el-button type="primary" native-type="submit" form="report-reminder-form" :disabled="disabled || !hasRecipients" :loading="busy">发送通知</el-button>
+        <UiButton :disabled="busy" @click="open = false">取消</UiButton>
+        <UiButton type="primary" native-type="submit" form="report-reminder-form" :disabled="disabled || !hasRecipients" :loading="busy">发送通知</UiButton>
       </template>
     </el-dialog>
 </template>
@@ -131,5 +133,5 @@ watch(() => props.initialPeriodCode, code => { if (code) show(code) }, { immedia
 <style scoped>
 .reminder-preview { margin: -8px 0 16px; }
 .reminder-preview p { margin: 0; }
-.reminder-preview .el-button { margin-top: 8px; }
+.reminder-preview .ui-button { margin-top: 8px; }
 </style>

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import UiButton from '@/ui/UiButton.vue'
+import UiCard from '@/ui/UiCard.vue'
+import UiMessage from '@/ui/UiMessage.vue'
+import UiTag from '@/ui/UiTag.vue'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -188,11 +192,11 @@ onMounted(() => load())
   <section class="admin-workbench">
     <div class="page-heading">
       <div><h1>用户管理</h1><p>{{ auth.user?.orgName }}的账号及功能角色</p></div>
-      <el-button v-if="can('CREATE') && auth.can('PROVINCE.ROLE.READ')" type="primary" @click="create">创建账号</el-button>
+      <UiButton v-if="can('CREATE') && auth.can('PROVINCE.ROLE.READ')" type="primary" @click="create">创建账号</UiButton>
     </div>
-    <el-alert v-if="error" :title="error" type="error" :closable="false" />
-    <el-alert v-if="notice" :title="notice" type="success" :closable="false" />
-    <el-card shadow="never" v-loading="busy">
+    <UiMessage v-if="error" :title="error" type="error" :closable="false" />
+    <UiMessage v-if="notice" :title="notice" type="success" :closable="false" />
+    <UiCard shadow="never" v-loading="busy">
       <el-tabs v-model="accountLevel">
         <el-tab-pane v-for="(label, accountType) in accountLevels" :key="accountType"
           :name="accountType" :label="label" :disabled="busy || (accountType === 'ENTERPRISE' && !selectedCity)">
@@ -205,8 +209,8 @@ onMounted(() => load())
                 </el-select>
               </el-form-item>
               <div v-if="!citiesLoaded || selectedCity" class="admin-filter-actions">
-                <el-button v-if="!citiesLoaded" :disabled="citiesBusy" @click="loadCities">刷新市州</el-button>
-                <el-button v-if="selectedCity" :disabled="busy" @click="viewEnterprises">查看该市企业账号</el-button>
+                <UiButton v-if="!citiesLoaded" :disabled="citiesBusy" @click="loadCities">刷新市州</UiButton>
+                <UiButton v-if="selectedCity" :disabled="busy" @click="viewEnterprises">查看该市企业账号</UiButton>
               </div>
             </el-form>
             <div v-if="accountType === 'ENTERPRISE'" class="admin-subject">
@@ -223,7 +227,7 @@ onMounted(() => load())
                   <el-option label="启用" :value="true" /><el-option label="停用" :value="false" />
                 </el-select>
               </el-form-item>
-              <div class="admin-filter-actions"><el-button type="primary" native-type="submit">查询</el-button><el-button @click="clear">清除</el-button></div>
+              <div class="admin-filter-actions"><UiButton type="primary" native-type="submit">查询</UiButton><UiButton @click="clear">清除</UiButton></div>
             </el-form>
             <el-table :data="rows" row-key="id" empty-text="暂无匹配账号">
               <SortableTableColumn prop="username" label="用户名" min-width="145" />
@@ -231,19 +235,19 @@ onMounted(() => load())
               <SortableTableColumn prop="org.name" label="所属组织" min-width="170" />
               <SortableTableColumn prop="roleCode" :sort-labels="roleNames" label="身份" width="110"><template #default="{ row }">{{ roleNames[(row as AdminUser).roleCode] }}</template></SortableTableColumn>
               <SortableTableColumn prop="functionalRoles" :sort-value="row => (row as AdminUser).functionalRoles.map(role => role.name).join('、')" label="功能角色" min-width="170"><template #default="{ row }">{{ (row as AdminUser).functionalRoles.map(role => role.name).join('、') }}</template></SortableTableColumn>
-              <SortableTableColumn prop="enabled" :sort-value="row => row.enabled ? '启用' : '停用'" label="状态" width="90"><template #default="{ row }"><el-tag :type="row.enabled ? 'success' : 'info'">{{ row.enabled ? '启用' : '停用' }}</el-tag></template></SortableTableColumn>
-              <el-table-column label="操作" width="90" fixed="right"><template #default="{ row }"><el-button link type="primary" @click="read(row.id)">详情</el-button></template></el-table-column>
+              <SortableTableColumn prop="enabled" :sort-value="row => row.enabled ? '启用' : '停用'" label="状态" width="90"><template #default="{ row }"><UiTag :type="row.enabled ? 'success' : 'info'">{{ row.enabled ? '启用' : '停用' }}</UiTag></template></SortableTableColumn>
+              <el-table-column label="操作" width="90" fixed="right"><template #default="{ row }"><UiButton link type="primary" @click="read(row.id)">详情</UiButton></template></el-table-column>
             </el-table>
             <el-pagination :current-page="page" :page-size="size" :total="total" :disabled="busy" layout="total,prev,pager,next" @current-change="load" />
             </template>
           </template>
         </el-tab-pane>
       </el-tabs>
-    </el-card>
+    </UiCard>
 
     <el-dialog v-model="open" :title="dialog ? titles[dialog] : ''" width="min(660px, 94vw)"
       :close-on-click-modal="!saving" :close-on-press-escape="!saving" :show-close="!saving">
-      <el-alert v-if="dialogError" :title="dialogError" type="error" :closable="false" />
+      <UiMessage v-if="dialogError" :title="dialogError" type="error" :closable="false" />
       <div v-if="selected" class="admin-subject">
         <strong>{{ selected.displayName }}</strong>（{{ selected.username }}）
         <span>{{ selected.org.name }} / {{ roleNames[selected.roleCode] }}</span>
@@ -286,15 +290,15 @@ onMounted(() => load())
       </el-form>
       <template #footer>
         <div class="admin-dialog-actions" v-if="dialog === 'detail' && selected">
-          <el-button v-if="can('UPDATE') && auth.can('PROVINCE.ROLE.READ')" @click="prepare('edit')">修改姓名和角色</el-button>
-          <el-button v-if="can('STATUS')" @click="prepare('status')">{{ selected.enabled ? '停用账号' : '启用账号' }}</el-button>
-          <el-button v-if="can('RESET_PASSWORD')" @click="prepare('reset')">重置密码</el-button>
-          <el-button v-if="can('DELETE')" type="danger" plain @click="prepare('delete')">删除账号</el-button>
+          <UiButton v-if="can('UPDATE') && auth.can('PROVINCE.ROLE.READ')" @click="prepare('edit')">修改姓名和角色</UiButton>
+          <UiButton v-if="can('STATUS')" @click="prepare('status')">{{ selected.enabled ? '停用账号' : '启用账号' }}</UiButton>
+          <UiButton v-if="can('RESET_PASSWORD')" @click="prepare('reset')">重置密码</UiButton>
+          <UiButton v-if="can('DELETE')" type="danger" plain @click="prepare('delete')">删除账号</UiButton>
         </div>
         <template v-else-if="dialog && dialog !== 'detail'">
-          <el-button :disabled="saving" @click="close">取消</el-button>
-          <el-button :type="dialog === 'delete' || (dialog === 'status' && selected?.enabled) ? 'danger' : 'primary'"
-            :loading="saving" :disabled="loadingRoles" @click="save">{{ actionLabel }}</el-button>
+          <UiButton :disabled="saving" @click="close">取消</UiButton>
+          <UiButton :type="dialog === 'delete' || (dialog === 'status' && selected?.enabled) ? 'danger' : 'primary'"
+            :loading="saving" :disabled="loadingRoles" @click="save">{{ actionLabel }}</UiButton>
         </template>
       </template>
     </el-dialog>

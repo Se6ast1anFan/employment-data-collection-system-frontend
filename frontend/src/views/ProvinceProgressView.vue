@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import UiButton from '@/ui/UiButton.vue'
+import UiCard from '@/ui/UiCard.vue'
+import UiMessage from '@/ui/UiMessage.vue'
+import UiTag from '@/ui/UiTag.vue'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -68,15 +72,15 @@ onMounted(async () => {
 <template>
   <section>
     <div class="page-heading"><div><h1>企业进度查询</h1><p>当前备案和本期上报分别统计，未填报企业仍在查询范围内。</p></div></div>
-    <el-alert v-if="error" :title="error" type="error" :closable="false" />
-    <el-card shadow="never" v-loading="busy">
+    <UiMessage v-if="error" :title="error" type="error" :closable="false" />
+    <UiCard shadow="never" v-loading="busy">
       <el-form inline :disabled="busy" @submit.prevent="query()">
         <el-form-item label="调查期"><el-select v-if="auth.can('PROVINCE.PERIOD.READ')" v-model="periodCode" popper-class="survey-period-dropdown" style="width:230px" @change="query()"><el-option v-for="p in periods" :key="p.code" :label="p.label" :value="p.code" /></el-select><el-input v-else v-model="periodCode" maxlength="32" placeholder="输入调查期代码" /></el-form-item>
         <el-form-item label="所属市"><RegionPicker v-model="cityCode" any-level :select-level="2" /></el-form-item>
         <el-form-item label="备案情况"><el-select v-model="filingStatus" clearable style="width:140px"><el-option v-for="(label,key) in filingProgressLabels" :key="key" :label="label" :value="key" /></el-select></el-form-item>
         <el-form-item label="本期上报情况"><el-select v-model="reportStatus" clearable style="width:150px"><el-option v-for="(label,key) in reportFilterLabels" :key="key" :label="label" :value="key" /></el-select></el-form-item>
-        <el-button native-type="submit" type="primary" :disabled="!periodCode">查询</el-button>
-        <el-button :disabled="!periodCode" @click="cityCode=null; filingOnly()">清除筛选</el-button>
+        <UiButton native-type="submit" type="primary" :disabled="!periodCode">查询</UiButton>
+        <UiButton :disabled="!periodCode" @click="cityCode=null; filingOnly()">清除筛选</UiButton>
       </el-form>
       <template v-if="result">
         <div class="result-summary">
@@ -84,8 +88,8 @@ onMounted(async () => {
           <strong>{{ result.summary.totalEnterprises }} 家企业</strong>
         </div>
         <CoverageMeter :counts="result.coverageSummary" />
-        <div class="counts"><strong>备案</strong><el-button v-for="(label,key) in filingProgressLabels" :key="key" :disabled="busy" @click="filingOnly(key)">{{ label }} {{ result.summary.filingCounts[key] ?? 0 }}</el-button></div>
-        <div class="counts"><strong>上报</strong><el-button v-for="(label,key) in reportFilterLabels" :key="key" :disabled="busy" @click="reportOnly(key)">{{ label }} {{ reportFilterStates[key].reduce((n,s)=>n+(result?.summary.reportCounts[s]??0),0) }}</el-button></div>
+        <div class="counts"><strong>备案</strong><UiButton v-for="(label,key) in filingProgressLabels" :key="key" :disabled="busy" @click="filingOnly(key)">{{ label }} {{ result.summary.filingCounts[key] ?? 0 }}</UiButton></div>
+        <div class="counts"><strong>上报</strong><UiButton v-for="(label,key) in reportFilterLabels" :key="key" :disabled="busy" @click="reportOnly(key)">{{ label }} {{ reportFilterStates[key].reduce((n,s)=>n+(result?.summary.reportCounts[s]??0),0) }}</UiButton></div>
         <el-table :data="result.items" empty-text="暂无符合条件的企业">
           <SortableTableColumn prop="enterpriseName" label="企业" min-width="160">
             <template #default="{ row }">
@@ -94,9 +98,9 @@ onMounted(async () => {
             </template>
           </SortableTableColumn>
           <SortableTableColumn prop="cityName" label="所属市" />
-          <SortableTableColumn prop="filingStatus" :sort-labels="filingProgressLabels" label="备案情况" min-width="120"><template #default="{ row }"><el-tag :type="row.filingStatus === 'APPROVED' ? 'success' : row.filingStatus === 'RETURNED' ? 'warning' : 'info'">{{ filingProgressLabels[row.filingStatus as FilingProgressStatus] }}</el-tag></template></SortableTableColumn>
+          <SortableTableColumn prop="filingStatus" :sort-labels="filingProgressLabels" label="备案情况" min-width="120"><template #default="{ row }"><UiTag :type="row.filingStatus === 'APPROVED' ? 'success' : row.filingStatus === 'RETURNED' ? 'warning' : 'info'">{{ filingProgressLabels[row.filingStatus as FilingProgressStatus] }}</UiTag></template></SortableTableColumn>
           <SortableTableColumn prop="periodCode" :sort-value="() => result?.periodCode" label="调查期"><template #default>{{ result.periodCode }}</template></SortableTableColumn>
-          <SortableTableColumn prop="reportStatus" :sort-labels="reportProgressLabels" label="本期上报情况" min-width="150"><template #default="{ row }"><el-tag :type="row.reportStatus === 'APPROVED_PROVINCE' ? 'success' : row.reportStatus === 'VOIDED' ? 'danger' : reportFilterStates.RETURNED.includes(row.reportStatus) ? 'warning' : 'info'">{{ reportProgressLabels[row.reportStatus as keyof typeof reportProgressLabels] }}</el-tag></template></SortableTableColumn>
+          <SortableTableColumn prop="reportStatus" :sort-labels="reportProgressLabels" label="本期上报情况" min-width="150"><template #default="{ row }"><UiTag :type="row.reportStatus === 'APPROVED_PROVINCE' ? 'success' : row.reportStatus === 'VOIDED' ? 'danger' : reportFilterStates.RETURNED.includes(row.reportStatus) ? 'warning' : 'info'">{{ reportProgressLabels[row.reportStatus as keyof typeof reportProgressLabels] }}</UiTag></template></SortableTableColumn>
           <SortableTableColumn prop="coverageMode" :sort-value="row => row.eligible === false ? '不在应报范围' : row.coverageMode === 'REAL' ? '真实已报' : row.coverageMode === 'PROXY' ? '已代填' : row.coverageMode === 'NONE' ? '尚未覆盖' : null" label="本期覆盖" min-width="175"><template #default="{ row }">
             <span>{{ row.eligible === false ? '不在应报范围' : row.coverageMode === 'REAL' ? '真实已报' : row.coverageMode === 'PROXY' ? '已代填' : row.coverageMode === 'NONE' ? '尚未覆盖' : '—' }}</span>
             <p v-if="row.proxySource" class="muted">来源 {{ row.proxySource.sourcePeriodCode }} · {{ row.proxySource.periodEmploymentCount }} 人</p>
@@ -106,7 +110,7 @@ onMounted(async () => {
         <el-pagination v-model:current-page="page" :total="result.total" :page-size="20" :disabled="busy" layout="total,prev,pager,next" @current-change="query(false)" />
       </template>
       <el-empty v-else-if="!busy && !error" description="暂无可选调查期" />
-    </el-card>
+    </UiCard>
   </section>
 </template>
 
@@ -114,5 +118,5 @@ onMounted(async () => {
 .result-summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; padding: 12px 14px; background: var(--canvas); border-inline-start: 3px solid var(--accent); }
 .result-summary p { margin: 2px 0 0; color: var(--muted); overflow-wrap: anywhere; }
 .counts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
-.counts .el-button { margin-left: 0; }
+.counts .ui-button { margin-left: 0; }
 </style>
