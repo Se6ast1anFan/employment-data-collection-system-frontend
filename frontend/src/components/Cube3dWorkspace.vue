@@ -301,9 +301,9 @@ onBeforeUnmount(() => { mounted = false; detailRequest++ })
         </el-form-item>
         <p class="muted">换轴后显示该轴的第一层。选择「全部层」可恢复完整立方体。</p>
       </el-form>
+      <p v-if="result && cells.length" class="cube-view-hint muted">拖动旋转，滚轮缩放，右键拖动平移。</p>
       <div v-if="result && cells.length" class="cube-result-grid">
         <div class="cube-main">
-          <p class="cube-view-hint muted">拖动旋转，滚轮缩放，右键拖动平移。</p>
           <Cube3dScene ref="scene" :cells="visual" :members="result.members" :axes="axisTitles" :selected="selected" @select="choose" />
           <div class="cube-legend" aria-label="颜色图例">
             <span v-if="signed && extent[0] < 0"><i class="range" :style="{ background: 'linear-gradient(90deg,' + colors.loss + ',' + colors.lossLow + ')' }" />{{ display(extent[0]) }} → 0</span>
@@ -362,34 +362,92 @@ onBeforeUnmount(() => { mounted = false; detailRequest++ })
 .cube-page, .cube-main, .cube-details { min-width: 0; }
 .cube-alert { margin-bottom: 16px; }
 .cube-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 16px; }
-.cube-filter-fields { border-radius: 12px; padding: 12px 14px 0; background: #f3f6fc; }
+.cube-filter-fields {
+  padding: 14px 16px 2px;
+  border: 1px solid #eaeeff;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #f6f8ff, #fbfaff);
+}
 .cube-fields :deep(.el-form-item), .cube-slices :deep(.el-form-item) { margin-bottom: 12px; }
-.cube-filter-actions { margin-top: 4px; }
+.cube-filter-actions { margin-top: 6px; }
 .cube-extra-button { margin-inline-end: auto; }
 .cube-result-heading { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; }
-.cube-result-heading h2, .cube-details h3 { margin: 0 0 5px; }
+.cube-result-heading h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 5px; font-size: 19px; font-weight: 750; }
+.cube-result-heading h2::before {
+  content: '';
+  flex: none;
+  width: 4px;
+  height: 20px;
+  border-radius: 99px;
+  background: var(--grad-brand);
+}
+.cube-details h3 { margin: 0 0 6px; font-size: 16px; font-weight: 750; }
 .cube-result-heading p { margin: 0; }
-.cube-slices { display: grid; grid-template-columns: minmax(130px, 184px) minmax(130px, 220px) minmax(0, 1fr); gap: 0 12px; align-items: end; }
+.cube-slices {
+  display: grid;
+  grid-template-columns: minmax(130px, 184px) minmax(130px, 220px) minmax(0, 1fr);
+  gap: 0 12px;
+  align-items: end;
+  padding: 12px 14px 0;
+  border: 1px solid #e8edf8;
+  border-radius: 14px;
+  background: #f8fafd;
+}
 .cube-slices p { margin: 0 0 17px; }
-.cube-result-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(218px, 26%); gap: 20px; }
-.cube-details { border: 1px solid var(--line); border-radius: 14px; padding: 15px; background: #f5f8fd; overflow-wrap: anywhere; }
-.cube-details h3 { font-size: 16px; }
+.cube-result-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(224px, 27%); gap: 22px; align-items: start; }
+.cube-details {
+  padding: 18px;
+  border: 1px solid #e6ebfa;
+  border-radius: 18px;
+  background: linear-gradient(160deg, #f6f8ff 0%, #fbfaff 55%, #fff 100%);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 3%), 0 14px 30px -26px rgb(15 23 42 / 40%);
+  overflow-wrap: anywhere;
+}
 .cube-details p { margin: 5px 0 9px; }
-.cube-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 10px 0; color: var(--muted); font-size: 13px; }
-.cube-legend i { display: inline-block; width: 12px; height: 10px; margin-inline-end: 4px; border-radius: 2px; border: 1px solid var(--line); }
+.cube-selection {
+  display: inline-flex;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #4338ca !important;
+  font-size: 12px;
+  font-weight: 650;
+  box-shadow: inset 0 0 0 1px #e0e6ff;
+}
+.cube-legend { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 0; color: var(--muted); font-size: 12.5px; }
+.cube-legend span {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid #e8edf6;
+  border-radius: 999px;
+  background: #f7f9fd;
+}
+.cube-legend i { display: inline-block; width: 12px; height: 10px; margin-inline-end: 5px; border-radius: 3px; border: 1px solid var(--line); }
 .cube-legend .range { width: 28px; }
 .cube-lookup :deep(.el-form-item) { margin-bottom: 10px; }
 .cube-footnote { margin: 0; }
-.cube-view-hint { margin: 0 0 8px; }
-.cube-metric-value { font-size: 24px; color: var(--accent); font-variant-numeric: tabular-nums; }
-.cube-dimensions, .cube-metrics { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; margin: 0; padding: 12px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.cube-view-hint { margin: 8px 0; }
+.cube-metric-value {
+  display: inline-block;
+  margin: 4px 0 2px;
+  background: linear-gradient(100deg, #4f46e5, #7c3aed 60%, #0891b2);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.cube-dimensions, .cube-metrics { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; margin: 0; padding: 12px 0; border-top: 1px dashed #dfe6f2; font-size: 12.5px; }
 .cube-details dt { color: var(--muted); }
-.cube-details dd { margin: 0; text-align: right; }
-.cube-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 8px; }
+.cube-details dd { margin: 0; text-align: right; color: var(--ink-2); }
+.cube-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 10px; }
 .cube-actions .ui-button { margin: 0; }
 @media (max-width: 1050px) {
   .cube-result-grid { grid-template-columns: minmax(0, 1fr); }
-  .cube-details { padding: 14px; }
+  .cube-details { padding: 16px; }
 }
 @media (max-width: 680px) {
   .cube-fields, .cube-slices { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; }

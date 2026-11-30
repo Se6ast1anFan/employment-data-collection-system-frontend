@@ -317,17 +317,48 @@ onMounted(async () => {
 
 <style scoped>
 .analysis-tabs, .chart-controls { display: flex; flex-wrap: wrap; gap: 8px; }
-.analysis-tabs { margin: 16px 0; }
+.analysis-tabs {
+  width: fit-content;
+  margin: 18px 0;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #f1f4fa;
+  box-shadow: inset 0 1px 2px rgb(15 23 42 / 4%);
+}
 .analysis-tabs .ui-button { margin-left: 0; }
 .analysis-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 0 16px; }
 .comparison-controls { display: flex; flex-wrap: wrap; gap: 0 24px; }
-.reference-period { margin: 0; width: 100%; padding: 0 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--canvas); }
+.reference-period {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f7f9fd;
+  color: var(--ink-2);
+}
 .reference-period span, .coverage-note { color: var(--amber); }
 .analysis-result-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .analysis-result h2 { margin: 0; }
 .result-context { margin: 5px 0 0; color: var(--muted); }
-.relative-summary { display: flex; flex-wrap: wrap; gap: 5px 20px; margin-top: 12px; padding: 8px 12px; border-inline-start: 3px solid var(--accent); background: var(--accent-soft); color: var(--ink); }
-.relative-summary strong { margin-inline-start: 5px; }
+.relative-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin-top: 14px;
+  padding: 12px 16px;
+  border: 1px solid #dfe7ff;
+  border-inline-start: 4px solid var(--accent);
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f2f5ff, #fbfaff);
+  color: var(--ink);
+  font-size: 13px;
+}
+.relative-summary strong { margin-inline-start: 5px; color: var(--accent); font-size: 15px; font-weight: 750; }
 .chart-controls .el-select { width: 168px; max-width: 100%; }
 .analysis-result .el-table { margin-top: 12px; }
 @media (max-width: 480px) {

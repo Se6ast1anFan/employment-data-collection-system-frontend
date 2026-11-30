@@ -131,7 +131,25 @@ onBeforeUnmount(() => { clearInterval(timer); cancelRefresh?.() })
 
 <style scoped>
 .monitor-loading { margin: 0; padding: 20px 0; color: var(--muted); text-align: center; }
-.monitor-resources { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
-.monitor-resources > div { border-top: 2px solid var(--accent); padding: 12px 0; }
+.monitor-resources { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+.monitor-resources > div {
+  position: relative;
+  overflow: hidden;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(150deg, #f7f9ff, #fff 62%);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 3%);
+}
+.monitor-resources > div::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--grad-brand);
+}
+.monitor-resources > div:nth-child(3n + 2)::before { background: linear-gradient(90deg, #10b981, #0d9488); }
+.monitor-resources > div:nth-child(3n)::before { background: linear-gradient(90deg, #f59e0b, #ea580c); }
+.monitor-resources dt { color: var(--muted); font-size: 12.5px; font-weight: 600; }
 .monitor-resources dd { margin: 6px 0 0; }
 </style>

@@ -62,17 +62,31 @@ async function submit() {
 <template>
   <main class="login-page">
     <section class="login-intro">
-      <span class="brand-mark" aria-hidden="true">云</span>
-      <h1>云南省企业就业失业<br />数据采集系统</h1>
+      <div class="login-brand">
+        <span class="brand-mark" aria-hidden="true">云</span>
+        <span class="login-brand-text">
+          <strong>云南省企业就业失业数据采集系统</strong>
+          <span>Yunnan Employment &amp; Unemployment Data Collection</span>
+        </span>
+      </div>
+      <p class="login-kicker"><i class="pi pi-sparkles" aria-hidden="true" />卓越工程综合训练 · 三端协同平台</p>
+      <h1>云南省企业就业失业<br /><span class="login-title-accent">数据采集系统</span></h1>
+      <p class="login-lead">面向企业、市州与省级管理部门的一体化数据采集平台，覆盖备案填报、分级审核、汇总分析与国家上报全流程。</p>
       <ol class="login-flow" aria-label="业务流程">
-        <li><i class="pi pi-file-edit" aria-hidden="true" />企业填报</li>
-        <li><i class="pi pi-check-square" aria-hidden="true" />市级审核</li>
-        <li><i class="pi pi-chart-bar" aria-hidden="true" />省级汇总与分析</li>
+        <li><span class="login-step-index" aria-hidden="true">01</span><i class="pi pi-file-edit" aria-hidden="true" />企业填报</li>
+        <li><span class="login-step-index" aria-hidden="true">02</span><i class="pi pi-check-square" aria-hidden="true" />市级审核</li>
+        <li><span class="login-step-index" aria-hidden="true">03</span><i class="pi pi-chart-bar" aria-hidden="true" />省级汇总与分析</li>
       </ol>
+      <ul class="login-stats" aria-label="系统概况">
+        <li><strong>3</strong><span>角色端协同</span></li>
+        <li><strong>16</strong><span>州市覆盖</span></li>
+        <li><strong>6</strong><span>填报流程步骤</span></li>
+      </ul>
     </section>
     <UiCard class="login-card" shadow="never">
       <div class="login-card__header">
         <div>
+          <span class="login-card__eyebrow"><i class="pi pi-shield" aria-hidden="true" />Secure Access</span>
           <h2>用户登录</h2>
           <p>请输入系统账号和密码</p>
         </div>
@@ -93,6 +107,7 @@ async function submit() {
           {{ account.displayName }}
         </UiButton>
       </div>
+      <p class="login-security"><i class="pi pi-lock" aria-hidden="true" />账号由所属管理部门统一配发，请勿共享登录凭证。</p>
     </UiCard>
   </main>
 </template>

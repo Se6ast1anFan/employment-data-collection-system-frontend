@@ -113,5 +113,16 @@ onMounted(()=>perform(load))
 </template>
 <style scoped>
 .notice-heading-actions :deep(.ui-button + .ui-button) { margin-inline-start: 0; }
-.notice-content{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9;border-top:1px solid #e5e8ee;padding-top:20px}h2{overflow-wrap:anywhere}
+.notice-content {
+  margin-top: 18px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fbfcff, #fff);
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.9;
+}
+h2 { overflow-wrap: anywhere; }
 </style>

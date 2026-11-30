@@ -281,10 +281,26 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.summary-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
-.summary-metrics div { border: 1px solid var(--line); padding: 16px; }
-.summary-metrics dt { color: var(--muted); }
-.summary-metrics dd { margin: 8px 0 0; font-size: 24px; font-weight: 600; }
+.summary-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin: 16px 0 20px; }
+.summary-metrics div {
+  position: relative;
+  overflow: hidden;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(145deg, #f7f9ff, #fff 58%);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 3%);
+}
+.summary-metrics div::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--grad-brand); }
+.summary-metrics div:nth-child(2)::before { background: linear-gradient(180deg, #0ea5e9, #0891b2); }
+.summary-metrics div:nth-child(3)::before { background: linear-gradient(180deg, #10b981, #0d9488); }
+.summary-metrics div:nth-child(4)::before { background: linear-gradient(180deg, #8b5cf6, #6d28d9); }
+.summary-metrics dt { color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.summary-metrics dd { margin: 6px 0 0; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; }
+.summary-metrics div:nth-child(1) dd { color: #1d4ed8; }
+.summary-metrics div:nth-child(2) dd { color: #0e7490; }
+.summary-metrics div:nth-child(3) dd { color: #0f8a67; }
+.summary-metrics div:nth-child(4) dd { color: #6d28d9; }
 .city-link {
   padding: 0;
   border: 0;

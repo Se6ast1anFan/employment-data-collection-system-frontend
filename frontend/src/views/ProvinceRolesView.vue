@@ -278,10 +278,13 @@ onMounted(() => load())
   align-items: baseline;
   gap: 4px 14px;
   border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 8px 12px;
+  border-radius: 12px;
+  padding: 10px 14px;
+  background: linear-gradient(135deg, #fbfcff, #fff);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
-.permission-group h3 { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.4; }
+.permission-group:hover { border-color: #d8e1f2; box-shadow: 0 6px 18px -16px rgb(15 23 42 / 45%); }
+.permission-group h3 { margin: 0; color: var(--accent-strong); font-size: 13.5px; font-weight: 700; line-height: 1.4; }
 .permission-actions { display: flex; flex-wrap: wrap; gap: 0 16px; }
 .permission-actions :deep(.el-checkbox) { height: auto; min-height: 28px; margin: 0; white-space: normal; }
 @media (max-width: 560px) {

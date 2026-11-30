@@ -25,6 +25,10 @@ const sessionKey = computed(() => JSON.stringify([auth.token, auth.user?.orgId, 
 const role = computed(() => auth.user?.roleCode)
 const menus = computed(() => role.value ? getMenusForRole(role.value).filter(item => auth.can(pagePermissions[item.path])) : [])
 const roleLabel = computed(() => role.value ? roleNames[role.value] : '')
+const avatarText = computed(() => {
+  const name = auth.user?.displayName?.trim() ?? ''
+  return name ? [...name][0]! : '用'
+})
 const groupLabels = {
   ENTERPRISE: ['企业备案', '调查填报', '通知'],
   CITY: ['辖区审核', '通知'],
@@ -108,6 +112,7 @@ function logout() {
         </nav>
       </div>
       <div class="header-user">
+        <span class="user-avatar" aria-hidden="true">{{ avatarText }}</span>
         <div class="user-summary">
           <strong>{{ auth.user?.displayName }}</strong>
           <span>{{ auth.user?.orgName }}</span>

@@ -120,8 +120,24 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.result-summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; padding: 12px 14px; background: var(--canvas); border-inline-start: 3px solid var(--accent); }
-.result-summary p { margin: 2px 0 0; color: var(--muted); overflow-wrap: anywhere; }
-.counts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.result-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 4px 0 14px;
+  padding: 14px 18px;
+  border: 1px solid #e3e9ff;
+  border-inline-start: 4px solid var(--accent);
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f3f6ff, #fff 72%);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 3%);
+}
+.result-summary strong { font-size: 15px; font-weight: 750; }
+.result-summary strong + strong { color: var(--accent); font-size: 17px; }
+.result-summary p { margin: 3px 0 0; color: var(--muted); overflow-wrap: anywhere; }
+.counts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+.counts > strong { margin-inline-end: 4px; color: var(--muted); font-size: 12.5px; }
 .counts .ui-button { margin-left: 0; }
 </style>

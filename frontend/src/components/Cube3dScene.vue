@@ -38,11 +38,11 @@ const ray = new Raycaster()
 const geometry = new BoxGeometry(1, 1, 1)
 const material = new MeshLambertMaterial()
 const outlineGeometry = new EdgesGeometry(geometry)
-const selected = new LineSegments(outlineGeometry, new LineBasicMaterial({ color: '#122f42', depthTest: false }))
-const hovered = new LineSegments(outlineGeometry, new LineBasicMaterial({ color: '#ffffff', depthTest: false }))
+const selected = new LineSegments(outlineGeometry, new LineBasicMaterial({ color: '#4338ca', depthTest: false }))
+const hovered = new LineSegments(outlineGeometry, new LineBasicMaterial({ color: '#0e7490', depthTest: false }))
 selected.renderOrder = 3
 hovered.renderOrder = 2
-const guideMaterial = new LineBasicMaterial({ color: '#7894a5' })
+const guideMaterial = new LineBasicMaterial({ color: '#64748b', transparent: true, opacity: 0.65 })
 let guide: LineSegments | undefined
 
 function render() {
@@ -124,7 +124,7 @@ function rebuild() {
     const outside = dimension === 1 ? -.32 : .32
     guides.push(origin.clone(), end.clone())
     addLabel(props.axes[dimension], end.clone().setComponent(offsetAxis, end.getComponent(offsetAxis) + outside * 2), true)
-    const stride = Math.max(1, Math.ceil(axis.length / 8))
+    const stride = Math.max(1, Math.ceil(axis.length / 6))
     axis.forEach((member, index) => {
       const tick = origin.clone().setComponent(dimension, position(index, dimension))
       const outer = tick.clone().setComponent(offsetAxis, tick.getComponent(offsetAxis) + outside)
@@ -241,17 +241,74 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.cube-scene { position: relative; min-width: 0; background: var(--canvas); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-.cube-canvas { position: relative; height: clamp(350px, 46vw, 530px); overflow: hidden; cursor: grab; }
+.cube-scene {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #dce4f2;
+  border-radius: 18px;
+  background:
+    radial-gradient(90% 70% at 18% 0%, rgb(99 102 241 / 10%), transparent 62%),
+    radial-gradient(80% 60% at 100% 100%, rgb(6 182 212 / 8%), transparent 62%),
+    linear-gradient(160deg, #f1f3ff, #f8faff 52%, #edf6fa);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%), 0 16px 30px -24px rgb(15 23 42 / 35%);
+}
+.cube-scene::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgb(100 116 139 / 12%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(100 116 139 / 12%) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(ellipse at 50% 55%, #000 0%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 55%, #000 0%, transparent 78%);
+  pointer-events: none;
+}
+.cube-canvas { position: relative; z-index: 1; height: clamp(380px, 47vw, 560px); overflow: hidden; cursor: grab; }
 .cube-canvas-unavailable { height: 84px; cursor: default; }
 .cube-canvas:active { cursor: grabbing; }
 .cube-canvas :deep(canvas) { display: block; }
 .cube-canvas :deep(.cube3d-tick), .cube-canvas :deep(.cube3d-axis-title) {
-  color: var(--ink); background: var(--surface); padding: 1px 4px; border-radius: 3px; font-size: 10px; white-space: nowrap;
+  color: #334155;
+  background: rgb(255 255 255 / 92%);
+  padding: 2px 6px;
+  border: 1px solid #d7e0ee;
+  max-width: 148px;
+  overflow: hidden;
+  border-radius: 6px;
+  font-size: 9.5px;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 2px 6px rgb(15 23 42 / 9%);
 }
-.cube-canvas :deep(.cube3d-axis-title) { background: var(--accent-soft); font-weight: 700; font-size: 12px; }
+.cube-canvas :deep(.cube3d-axis-title) {
+  padding: 2px 9px;
+  border-color: rgb(165 180 252 / 50%);
+  background: linear-gradient(135deg, rgb(79 70 229 / 92%), rgb(124 58 237 / 92%));
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 6px 14px -8px rgb(99 102 241 / 85%);
+}
 .cube-message, .cube-hover {
-  position: absolute; inset: auto 12px 12px; margin: 0; color: var(--ink); background: var(--surface); padding: 8px 10px;
-  border: 1px solid var(--line); border-radius: 4px; font-size: 13px; pointer-events: none;
+  position: absolute;
+  inset: auto 12px 12px;
+  z-index: 3;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid #d7e0ee;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 94%);
+  color: #233452;
+  font-size: 12.5px;
+  line-height: 1.5;
+  pointer-events: none;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 24px -14px rgb(15 23 42 / 35%);
 }
+.cube-message { color: #92400e; }
 </style>

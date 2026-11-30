@@ -410,13 +410,42 @@ onBeforeUnmount(() => { disposed = true; stopPoll() })
 <style scoped>
 .national-v2 h2 { margin: 0; font-size: 18px; }
 .national-v2 h3 { margin: 18px 0 8px; }
-.count-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; border: 1px solid var(--line); background: var(--line); }
-.count-strip > div { padding: 10px 12px; background: var(--canvas); }
-.count-strip dd { margin: 3px 0 0; font-size: 22px; font-weight: 650; }
-.national-blockers { padding-inline-start: 28px; color: var(--amber); }
+.count-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; border: 0; background: transparent; }
+.count-strip > div {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(150deg, #f7f9ff, #fff 60%);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 3%);
+}
+.count-strip dt { color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.count-strip dd { margin: 5px 0 0; font-size: 27px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+.count-strip > div:nth-child(3n + 1) dd { color: #4338ca; }
+.count-strip > div:nth-child(3n + 2) dd { color: #0e7490; }
+.count-strip > div:nth-child(3n) dd { color: #0f8a67; }
+.national-blockers {
+  margin: 8px 0;
+  padding: 12px 16px 12px 34px;
+  border: 1px solid #f6dfc2;
+  border-radius: 12px;
+  background: #fff8ee;
+  color: var(--amber);
+}
 .batch-detail { min-height: 100px; }
 .batch-detail h2 { overflow-wrap: anywhere; }
 .hash { overflow-wrap: anywhere; }
-summary { cursor: pointer; color: var(--accent); }
-pre { max-height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--line); background: var(--canvas); padding: 12px; }
+summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+pre {
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 14px 16px;
+  border: 1px solid #1e293b;
+  border-radius: 14px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
 </style>
