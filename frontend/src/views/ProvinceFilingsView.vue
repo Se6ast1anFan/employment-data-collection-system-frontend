@@ -5,6 +5,8 @@ import UiMessage from '@/ui/UiMessage.vue'
 import UiTag from '@/ui/UiTag.vue'
 import LocalPagedTable from '@/components/LocalPagedTable.vue'
 import { tablePageSize } from '@/config/pagination'
+import RemoteSortedTable from '@/components/RemoteSortedTable.vue'
+import { createPagedTableSort } from '@/utils/pagedTableSort'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -16,7 +18,7 @@ import { ApiError } from '@/services/api'
 import { getAdmin } from '@/services/admin'
 import { filingProvider, findApprovedFilingId } from '@/services/filing'
 import { useAuthStore } from '@/stores/auth'
-import type { FilingDetailData, FilingListData, FilingVersionData, Period } from '@/types/filing'
+import type { FilingDetailData, FilingListData, FilingListQuery, FilingVersionData, Period } from '@/types/filing'
 import { filingResultLabels, filingStatusLabels, formatBeijingTime, formatRegion } from '@/utils/filing'
 
 const auth = useAuthStore()
@@ -45,17 +47,26 @@ const currentPage = computed({
   set: (value: number) => { filters.page = value - 1 },
 })
 
-async function load() {
+const sort = createPagedTableSort()
+let applied: Omit<FilingListQuery, 'page' | 'size'> | undefined
+let listRequest = 0
+async function load(reuse = false) {
+  const id = ++listRequest
   loading.value = true
   try {
-    const query = {
+    const conditions = reuse && applied ? applied : {
       status: filters.status, regionCode: filters.regionCode || undefined,
-      page: filters.page, size: filters.size,
       ...(filters.status === 'APPROVED' && filters.periodCode ? { periodCode: filters.periodCode } : {}),
     }
-    data.value = (await filingProvider.listFilings(query, auth.token!)).data
-  } catch (error) { ElMessage.error(error instanceof Error ? error.message : '备案列表加载失败') }
-  finally { loading.value = false }
+    const token = auth.token!
+    const result = await sort.read({ ...conditions, page: filters.page, size: filters.size },
+      async query => (await filingProvider.listFilings(query, token)).data, reuse)
+    if (id !== listRequest) return
+    applied = conditions
+    data.value = result
+    filters.page = result.page
+  } catch (error) { if (id === listRequest) ElMessage.error(error instanceof Error ? error.message : '备案列表加载失败') }
+  finally { if (id === listRequest) loading.value = false }
 }
 
 async function loadPeriods() {
@@ -208,19 +219,29 @@ onMounted(() => { void Promise.all([load(), loadPeriods()]) })
 
 <template>
   <section>
-    <div class="page-heading"><div><p class="eyebrow">第二周企业备案</p><h1>省级备案管理</h1><p>处理待审备案，查询并导出已备案企业。</p></div><UiButton @click="load">刷新</UiButton></div>
+    <div class="page-heading"><div><p class="eyebrow">第二周企业备案</p><h1>省级备案管理</h1><p>处理待审备案，查询并导出已备案企业。</p></div><UiButton @click="load()">刷新</UiButton></div>
     <UiCard shadow="never" class="business-card">
       <el-tabs v-model="filters.status">
         <el-tab-pane label="待审核" name="PENDING" />
         <el-tab-pane label="已备案" name="APPROVED" />
       </el-tabs>
-      <el-form inline class="filter-form">
-        <el-form-item label="所属地区"><RegionPicker v-model="filters.regionCode" any-level placeholder="选择市州或区县" /></el-form-item>
-        <el-form-item v-if="filters.status === 'APPROVED'" label="调查期"><el-select v-model="filters.periodCode" clearable placeholder="全部期次" style="width:220px"><el-option v-for="item in periods" :key="item.code" :label="item.label" :value="item.code" /></el-select></el-form-item>
-        <el-form-item><UiButton type="primary" @click="filters.page=0; load()">查询</UiButton><UiButton @click="resetFilters">清除</UiButton><UiButton v-if="filters.status === 'APPROVED' && auth.can('PROVINCE.DATA.EXPORT')" :loading="exporting" @click="exportExcel">导出 Excel</UiButton></el-form-item>
+      <el-form class="admin-filters" label-position="top" @submit.prevent="filters.page=0; load()">
+        <el-form-item label="所属地区">
+          <RegionPicker v-model="filters.regionCode" any-level placeholder="选择市州或区县" />
+        </el-form-item>
+        <el-form-item v-if="filters.status === 'APPROVED'" label="调查期">
+          <el-select v-model="filters.periodCode" clearable placeholder="全部期次">
+            <el-option v-for="item in periods" :key="item.code" :label="item.label" :value="item.code" />
+          </el-select>
+        </el-form-item>
+        <div class="admin-filter-actions">
+          <UiButton type="primary" native-type="submit">查询</UiButton>
+          <UiButton @click="resetFilters">清除</UiButton>
+          <UiButton v-if="filters.status === 'APPROVED' && auth.can('PROVINCE.DATA.EXPORT')" :loading="exporting" @click="exportExcel">导出 Excel</UiButton>
+        </div>
       </el-form>
       <UiMessage v-if="filters.status === 'APPROVED'" title="调查期仅用于“截至期末已备案”筛选，不表示企业参与该期报送。" type="info" :closable="false" />
-      <el-table v-loading="loading" :data="data?.items" empty-text="暂无符合条件的备案记录">
+      <RemoteSortedTable v-loading="loading" :data="data?.items" empty-text="暂无符合条件的备案记录" @sort-change="if (!loading) { sort.setSort($event); filters.page=0; load(true) }">
         <SortableTableColumn prop="enterpriseName" label="企业名称" min-width="180" />
         <SortableTableColumn prop="organizationCode" label="组织机构代码" width="150" />
         <SortableTableColumn prop="region" :sort-value="row => formatRegion(row.region)" label="所属地区" min-width="180"><template #default="scope">{{ formatRegion(scope.row.region) }}</template></SortableTableColumn>
@@ -228,8 +249,8 @@ onMounted(() => { void Promise.all([load(), loadPeriods()]) })
         <SortableTableColumn prop="submittedAt" label="提交时间" width="180"><template #default="scope">{{ formatBeijingTime(scope.row.submittedAt) }}</template></SortableTableColumn>
         <SortableTableColumn prop="reviewedAt" v-if="filters.status === 'APPROVED'" label="通过时间" width="180"><template #default="scope">{{ formatBeijingTime(scope.row.reviewedAt) }}</template></SortableTableColumn>
         <el-table-column label="操作" width="100" fixed="right"><template #default="scope"><UiButton link type="primary" @click="openDetail(scope.row.filingId)">查看详情</UiButton></template></el-table-column>
-      </el-table>
-      <el-pagination v-if="(data?.total ?? 0) > 0" v-model:current-page="currentPage" :page-size="filters.size" :total="data?.total" layout="total, prev, pager, next" @current-change="load" />
+      </RemoteSortedTable>
+      <el-pagination v-if="(data?.total ?? 0) > 0" :current-page="currentPage" :disabled="loading" :page-size="filters.size" :total="data?.total" layout="total, prev, pager, next" @update:current-page="currentPage=$event; load(true)" />
     </UiCard>
 
     <el-drawer v-model="detailVisible" title="备案详情" size="min(880px, 94vw)" @close="closeDetail">

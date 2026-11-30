@@ -4,6 +4,8 @@ import UiCard from '@/ui/UiCard.vue'
 import UiMessage from '@/ui/UiMessage.vue'
 import UiTag from '@/ui/UiTag.vue'
 import { tablePageSize } from '@/config/pagination'
+import RemoteSortedTable from '@/components/RemoteSortedTable.vue'
+import { createPagedTableSort } from '@/utils/pagedTableSort'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -30,6 +32,7 @@ const applied = ref<ProgressQuery>()
 const page = ref(1)
 const busy = ref(false)
 const error = ref('')
+const sort = createPagedTableSort()
 
 async function query(reset = true) {
   if (busy.value || !periodCode.value) return
@@ -39,7 +42,8 @@ async function query(reset = true) {
   busy.value = true
   error.value = ''
   try {
-    const data = (await revisionProvider.progress(q, auth.token!)).data
+    const token = auth.token!
+    const data = await sort.read(q, async conditions => (await revisionProvider.progress(conditions, token)).data, !reset)
     result.value = data
     applied.value = q
     page.value = data.page + 1
@@ -91,7 +95,7 @@ onMounted(async () => {
         <CoverageMeter :counts="result.coverageSummary" />
         <div class="counts"><strong>备案</strong><UiButton v-for="(label,key) in filingProgressLabels" :key="key" :disabled="busy" @click="filingOnly(key)">{{ label }} {{ result.summary.filingCounts[key] ?? 0 }}</UiButton></div>
         <div class="counts"><strong>上报</strong><UiButton v-for="(label,key) in reportFilterLabels" :key="key" :disabled="busy" @click="reportOnly(key)">{{ label }} {{ reportFilterStates[key].reduce((n,s)=>n+(result?.summary.reportCounts[s]??0),0) }}</UiButton></div>
-        <el-table :data="result.items" empty-text="暂无符合条件的企业">
+        <RemoteSortedTable :data="result.items" empty-text="暂无符合条件的企业" @sort-change="if (!busy && applied) { sort.setSort($event); page=1; query(false) }">
           <SortableTableColumn prop="enterpriseName" label="企业" min-width="160">
             <template #default="{ row }">
               <EnterpriseFilingLink :name="row.enterpriseName" :status="row.filingStatus"
@@ -107,8 +111,8 @@ onMounted(async () => {
             <p v-if="row.proxySource" class="muted">来源 {{ row.proxySource.sourcePeriodCode }} · {{ row.proxySource.periodEmploymentCount }} 人</p>
           </template></SortableTableColumn>
           <SortableTableColumn prop="lastSubmittedAt" label="最近提交（北京时间）" min-width="190"><template #default="{ row }">{{ formatBeijingTime(row.lastSubmittedAt) }}</template></SortableTableColumn>
-        </el-table>
-        <el-pagination v-model:current-page="page" :total="result.total" :page-size="tablePageSize" :disabled="busy" layout="total,prev,pager,next" @current-change="query(false)" />
+        </RemoteSortedTable>
+        <el-pagination :current-page="page" :total="result.total" :page-size="tablePageSize" :disabled="busy" layout="total,prev,pager,next" @update:current-page="page=$event; query(false)" />
       </template>
       <el-empty v-else-if="!busy && !error" description="暂无可选调查期" />
     </UiCard>

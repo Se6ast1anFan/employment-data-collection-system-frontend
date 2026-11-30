@@ -4,6 +4,8 @@ import UiCard from '@/ui/UiCard.vue'
 import UiMessage from '@/ui/UiMessage.vue'
 import UiTag from '@/ui/UiTag.vue'
 import { tablePageSize } from '@/config/pagination'
+import RemoteSortedTable from '@/components/RemoteSortedTable.vue'
+import { createPagedTableSort } from '@/utils/pagedTableSort'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { roleNames } from '@/config/navigation'
@@ -48,14 +50,17 @@ let userRequest = 0
 const permissionGroups = computed(() => groupRolePermissions(catalog.value, form.level))
 const permissionNames = computed(() => new Map(catalog.value.map(p => [p.code, p.name])))
 
-async function load(target = page.value) {
+const sort = createPagedTableSort()
+async function load(target = page.value, reuse = false) {
   if (busy.value) return
   busy.value = true; error.value = ''
   try {
     const api = await getAdmin()
-    let { data } = await api.roles({ ...applied, page: target - 1, size }, token())
+    const accessToken = token()
+    const fetch = async (query: typeof applied & { page: number; size: number }) => (await api.roles(query, accessToken)).data
+    let data = await sort.read({ ...applied, page: target - 1, size }, fetch, reuse)
     const last = Math.max(1, Math.ceil(data.total / size))
-    if (target > last) ({ data } = await api.roles({ ...applied, page: last - 1, size }, token()))
+    if (data.page >= last) data = await sort.read({ ...applied, page: last - 1, size }, fetch, true)
     rows.value = data.items; total.value = data.total; page.value = data.page + 1
   } catch (cause) { error.value = adminError(cause) }
   finally { busy.value = false }
@@ -72,13 +77,17 @@ function clear() {
   filters.keyword = undefined; filters.level = undefined
   search()
 }
-async function loadUsers(target = 1) {
+const userSort = createPagedTableSort()
+async function loadUsers(target = 1, reuse = false) {
   const id = selected.value?.id
   if (!id || !auth.can('PROVINCE.USER.READ')) return
   const seq = ++userRequest
   userBusy.value = true; userError.value = ''
   try {
-    const { data } = await (await getAdmin()).users({ functionalRoleId: id, page: target - 1, size }, token())
+    const api = await getAdmin()
+    const accessToken = token()
+    const data = await userSort.read({ functionalRoleId: id, page: target - 1, size },
+      async query => (await api.users(query, accessToken)).data, reuse)
     if (seq !== userRequest) return
     assignedUsers.value = data.items; userTotal.value = data.total; userPage.value = data.page + 1
   } catch (cause) { if (seq === userRequest) userError.value = adminError(cause) }
@@ -87,6 +96,7 @@ async function loadUsers(target = 1) {
 async function read(id: string) {
   if (saving.value) return
   selected.value = undefined; dialogError.value = ''; dialog.value = 'detail'
+  userSort.setSort({ column: null, order: null })
   assignedUsers.value = []; userTotal.value = 0; userError.value = ''
   saving.value = true
   try {
@@ -176,7 +186,7 @@ onMounted(() => load())
         </el-select></el-form-item>
         <div class="admin-filter-actions"><UiButton type="primary" native-type="submit">查询</UiButton><UiButton @click="clear">清除</UiButton></div>
       </el-form>
-      <el-table :data="rows" row-key="id" empty-text="暂无匹配角色">
+      <RemoteSortedTable :data="rows" row-key="id" empty-text="暂无匹配角色" @sort-change="if (!busy) { sort.setSort($event); load(1, true) }">
         <SortableTableColumn prop="name" label="角色名称" min-width="160" />
         <SortableTableColumn prop="level" :sort-labels="roleNames" label="身份层级" min-width="110"><template #default="{ row }">{{ roleNames[(row as AdminRole).level] }}</template></SortableTableColumn>
         <SortableTableColumn prop="assignedUserCount" label="使用账号数" min-width="110" />
@@ -184,8 +194,8 @@ onMounted(() => load())
           <UiTag v-if="row.systemProtected" type="info">系统默认，不能修改或删除</UiTag><span v-else>自定义</span>
         </template></SortableTableColumn>
         <el-table-column label="操作" width="90" fixed="right"><template #default="{ row }"><UiButton link type="primary" @click="read(row.id)">详情</UiButton></template></el-table-column>
-      </el-table>
-      <el-pagination :current-page="page" :page-size="size" :total="total" :disabled="busy" layout="total,prev,pager,next" @current-change="load" />
+      </RemoteSortedTable>
+      <el-pagination :current-page="page" :page-size="size" :total="total" :disabled="busy" layout="total,prev,pager,next" @update:current-page="load($event, true)" />
     </UiCard>
 
     <el-dialog v-model="open" :title="dialog ? titles[dialog] : ''" width="min(760px, 94vw)"
@@ -201,13 +211,13 @@ onMounted(() => load())
         <template v-if="auth.can('PROVINCE.USER.READ')">
           <h3>已分配账号</h3>
           <UiMessage v-if="userError" :title="userError" type="error" :closable="false" />
-          <el-table :data="assignedUsers" v-loading="userBusy" empty-text="暂无已分配账号">
+          <RemoteSortedTable :data="assignedUsers" v-loading="userBusy" empty-text="暂无已分配账号" @sort-change="if (!userBusy) { userSort.setSort($event); loadUsers(1, true) }">
             <SortableTableColumn prop="username" label="用户名" min-width="125" />
             <SortableTableColumn prop="displayName" label="显示姓名" min-width="120" />
             <SortableTableColumn prop="org.name" label="所属组织" min-width="140" />
             <SortableTableColumn prop="enabled" :sort-value="row => row.enabled ? '启用' : '停用'" label="状态" width="80"><template #default="{ row }">{{ row.enabled ? '启用' : '停用' }}</template></SortableTableColumn>
-          </el-table>
-          <el-pagination :current-page="userPage" :page-size="size" :total="userTotal" :disabled="userBusy" layout="total,prev,pager,next" @current-change="loadUsers" />
+          </RemoteSortedTable>
+          <el-pagination :current-page="userPage" :page-size="size" :total="userTotal" :disabled="userBusy" layout="total,prev,pager,next" @update:current-page="loadUsers($event, true)" />
         </template>
         <p v-else>查看已分配账号需要用户查看权限。</p>
       </template>

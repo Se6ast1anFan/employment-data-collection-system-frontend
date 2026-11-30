@@ -234,6 +234,7 @@ body {
 .ui-card-hover { transition: box-shadow .18s ease; }
 .ui-card-hover:hover { box-shadow: 0 6px 22px rgb(24 39 65 / 9%); }
 .ui-message .p-message-content { align-items: flex-start; }
+.ui-message .p-message-icon { margin-block-start: max(0px, calc((1rlh - 1em) / 2)); }
 .ui-message-centered .p-message-content { justify-content: center; }
 .ui-message-title { font-weight: 600; }
 .ui-message-description { white-space: pre-wrap; }

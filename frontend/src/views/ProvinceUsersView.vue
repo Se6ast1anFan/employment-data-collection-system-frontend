@@ -4,6 +4,8 @@ import UiCard from '@/ui/UiCard.vue'
 import UiMessage from '@/ui/UiMessage.vue'
 import UiTag from '@/ui/UiTag.vue'
 import { tablePageSize } from '@/config/pagination'
+import RemoteSortedTable from '@/components/RemoteSortedTable.vue'
+import { createPagedTableSort } from '@/utils/pagedTableSort'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -48,14 +50,17 @@ const loadingRoles = ref(false)
 let roleRequest = 0
 const level = computed(() => dialog.value === 'create' ? createOrg.value?.orgType : selected.value?.roleCode)
 
-async function load(target = page.value) {
+const sort = createPagedTableSort()
+async function load(target = page.value, reuse = false) {
   if (busy.value) return
   busy.value = true; error.value = ''
   try {
     const api = await getAdmin()
-    let { data } = await api.users({ ...applied, page: target - 1, size }, token())
+    const accessToken = token()
+    const fetch = async (query: typeof applied & { page: number; size: number }) => (await api.users(query, accessToken)).data
+    let data = await sort.read({ ...applied, page: target - 1, size }, fetch, reuse)
     const last = Math.max(1, Math.ceil(data.total / size))
-    if (target > last) ({ data } = await api.users({ ...applied, page: last - 1, size }, token()))
+    if (data.page >= last) data = await sort.read({ ...applied, page: last - 1, size }, fetch, true)
     rows.value = data.items; total.value = data.total; page.value = data.page + 1
   } catch (cause) { error.value = adminError(cause) }
   finally { busy.value = false }
@@ -230,7 +235,7 @@ onMounted(() => load())
               </el-form-item>
               <div class="admin-filter-actions"><UiButton type="primary" native-type="submit">查询</UiButton><UiButton @click="clear">清除</UiButton></div>
             </el-form>
-            <el-table :data="rows" row-key="id" empty-text="暂无匹配账号">
+            <RemoteSortedTable :data="rows" row-key="id" empty-text="暂无匹配账号" @sort-change="if (!busy) { sort.setSort($event); load(1, true) }">
               <SortableTableColumn prop="username" label="用户名" min-width="145" />
               <SortableTableColumn prop="displayName" label="显示姓名" min-width="140" />
               <SortableTableColumn prop="org.name" label="所属组织" min-width="170" />
@@ -238,8 +243,8 @@ onMounted(() => load())
               <SortableTableColumn prop="functionalRoles" :sort-value="row => (row as AdminUser).functionalRoles.map(role => role.name).join('、')" label="功能角色" min-width="170"><template #default="{ row }">{{ (row as AdminUser).functionalRoles.map(role => role.name).join('、') }}</template></SortableTableColumn>
               <SortableTableColumn prop="enabled" :sort-value="row => row.enabled ? '启用' : '停用'" label="状态" width="90"><template #default="{ row }"><UiTag :type="row.enabled ? 'success' : 'info'">{{ row.enabled ? '启用' : '停用' }}</UiTag></template></SortableTableColumn>
               <el-table-column label="操作" width="90" fixed="right"><template #default="{ row }"><UiButton link type="primary" @click="read(row.id)">详情</UiButton></template></el-table-column>
-            </el-table>
-            <el-pagination :current-page="page" :page-size="size" :total="total" :disabled="busy" layout="total,prev,pager,next" @current-change="load" />
+            </RemoteSortedTable>
+            <el-pagination :current-page="page" :page-size="size" :total="total" :disabled="busy" layout="total,prev,pager,next" @update:current-page="load($event, true)" />
             </template>
           </template>
         </el-tab-pane>

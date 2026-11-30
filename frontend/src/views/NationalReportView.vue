@@ -5,6 +5,8 @@ import UiMessage from '@/ui/UiMessage.vue'
 import UiTag from '@/ui/UiTag.vue'
 import LocalPagedTable from '@/components/LocalPagedTable.vue'
 import { tablePageSize } from '@/config/pagination'
+import RemoteSortedTable from '@/components/RemoteSortedTable.vue'
+import { createPagedTableSort } from '@/utils/pagedTableSort'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -111,15 +113,19 @@ function pickPeriod() {
   actionDetails.value = []
   void loadReadiness(periodCode.value)
 }
-async function loadHistory(number = page.value) {
+const historySort = createPagedTableSort()
+async function loadHistory(number = page.value, reuse = false) {
   const id = ++historyRequest
   historyBusy.value = true
   historyError.value = ''
   try {
-    const { data } = await (await getNationalV2()).list({ ...applied, page: number - 1, size: tablePageSize }, token())
+    const api = await getNationalV2()
+    const accessToken = token()
+    const data = await historySort.read({ ...applied, page: number - 1, size: tablePageSize },
+      async query => (await api.list(query, accessToken)).data, reuse)
     if (id !== historyRequest || disposed) return
     const last = Math.max(1, Math.ceil(data.total / tablePageSize))
-    if (number > last) { await loadHistory(last); return }
+    if (data.page >= last) { await loadHistory(last, true); return }
     batchList.value = data.items
     page.value = data.page + 1
     total.value = data.total
@@ -334,7 +340,7 @@ onBeforeUnmount(() => { disposed = true; stopPoll() })
         <UiButton native-type="submit">查询历史</UiButton>
       </el-form>
       <UiMessage v-if="historyError" :title="historyError" type="error" :closable="false" />
-      <el-table :data="batchList" row-key="batchId" empty-text="暂无匹配批次">
+      <RemoteSortedTable :data="batchList" row-key="batchId" empty-text="暂无匹配批次" @sort-change="if (!historyBusy) { historySort.setSort($event); loadHistory(1, true) }">
         <SortableTableColumn prop="batchId" label="批次号" min-width="180" />
         <SortableTableColumn prop="periodCode" label="调查期" min-width="140" />
         <SortableTableColumn prop="payloadType" :sort-value="row => formatLabel(row as BatchSummaryV2)" label="报文与接收模式" min-width="190"><template #default="{ row }">{{ formatLabel(row) }}</template></SortableTableColumn>
@@ -342,8 +348,8 @@ onBeforeUnmount(() => { disposed = true; stopPoll() })
         <SortableTableColumn prop="realCount" :sort-value="row => [row.realCount ?? row.enterpriseCount, row.proxyCount ?? 0]" label="真实 / 代填" width="118"><template #default="{ row }">{{ row.realCount ?? row.enterpriseCount }} / {{ row.proxyCount ?? 0 }}</template></SortableTableColumn>
         <SortableTableColumn prop="createdAt" label="冻结时间（北京时间）" min-width="177"><template #default="{ row }">{{ formatBeijingTime(row.createdAt) }}</template></SortableTableColumn>
         <el-table-column label="操作" width="105" fixed="right"><template #default="{ row }"><UiButton link type="primary" @click="openBatch(row.batchId)">查看批次</UiButton></template></el-table-column>
-      </el-table>
-      <el-pagination :current-page="page" :total="total" :page-size="tablePageSize" :disabled="historyBusy" layout="total,prev,pager,next" @current-change="loadHistory" />
+      </RemoteSortedTable>
+      <el-pagination :current-page="page" :total="total" :page-size="tablePageSize" :disabled="historyBusy" layout="total,prev,pager,next" @update:current-page="loadHistory($event, true)" />
     </UiCard>
 
     <el-dialog v-model="confirming" :title="action ? actionLabels[action] : ''" width="min(560px,94vw)" :close-on-click-modal="!acting" :close-on-press-escape="!acting" :show-close="!acting">

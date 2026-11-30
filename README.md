@@ -4,12 +4,13 @@
 
 ## 目录说明
 
-- `project/frontend`：Vue 3、TypeScript、Vite、Element Plus、Vue Router、Pinia 前端工程。
+- `frontend/`：Vue 3、TypeScript、Vite、PrimeVue、Element Plus、Vue Router 和 Pinia 前端工程。
+- `docs/`：前后端接口契约及字段约定。
 
 ## 启动前端
 
 ```powershell
-cd project/frontend
+cd frontend
 npm ci
 npm run dev
 ```
@@ -22,4 +23,4 @@ npm run dev
 npm run dev:mock
 ```
 
-详细说明见 `project/frontend/README.md`，联调结果见 `project/frontend/docs/w1-frontend-acceptance.md`。
+详细说明见 [前端运行指南](frontend/README.md)。

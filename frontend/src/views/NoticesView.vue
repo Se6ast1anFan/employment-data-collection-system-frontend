@@ -3,6 +3,8 @@ import UiButton from '@/ui/UiButton.vue'
 import UiCard from '@/ui/UiCard.vue'
 import UiMessage from '@/ui/UiMessage.vue'
 import { tablePageSize } from '@/config/pagination'
+import RemoteSortedTable from '@/components/RemoteSortedTable.vue'
+import { createPagedTableSort } from '@/utils/pagedTableSort'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -27,12 +29,15 @@ const ownLevel = (notice: NoticeSummary) => manager && (notice.publisherLevel ??
 const rows=ref<NoticeSummary[]>([]),detail=ref<NoticeDetail|null>(null),page=ref(1),total=ref(0)
 const busy=ref(false),error=ref(''),visible=ref(false),editor=ref(false),errors=ref<Record<string,string>>({})
 const editId=ref<string|null>(null),editVersion=ref<number|null>(null),form=reactive({title:'',content:''})
-async function load(){
+const sort = createPagedTableSort()
+async function load(reuse = false){
   rows.value=[]
-  const r=(await api.list({page:page.value-1,size:tablePageSize},auth.token!)).data
+  const token = auth.token!
+  const r = await sort.read({ page: page.value - 1, size: tablePageSize },
+    async query => (await api.list(query, token)).data, reuse)
   total.value=r.total
   const last=Math.max(1,Math.ceil(r.total/tablePageSize))
-  if(page.value>last){page.value=last;return load()}
+  if(page.value>last){page.value=last;return load(reuse)}
   rows.value=r.items
 }
 async function read(id:string){detail.value=null;detail.value=(await api.detail(id,auth.token!)).data;visible.value=true}
@@ -101,7 +106,7 @@ onMounted(()=>perform(load))
     </div>
   </div>
   <UiMessage v-if="error" :title="error" type="error" :closable="false"/>
-  <UiCard shadow="never" v-loading="busy"><el-table :data="rows" empty-text="暂无可见通知"><SortableTableColumn prop="title" label="标题" min-width="220"/><SortableTableColumn prop="publisherLevel" :sort-value="row => levelLabel(row as NoticeSummary)" label="发布级别" width="100"><template #default="s">{{levelLabel(s.row as NoticeSummary)}}</template></SortableTableColumn><SortableTableColumn prop="publisherUnitName" label="发布单位" min-width="180"/><SortableTableColumn prop="publishedAt" label="发布时间（北京时间）" min-width="190"><template #default="s">{{formatBeijingTime(s.row.publishedAt)}}</template></SortableTableColumn><SortableTableColumn prop="updatedAt" label="修改时间" min-width="190"><template #default="s">{{formatBeijingTime(s.row.updatedAt)}}</template></SortableTableColumn><el-table-column label="操作" fixed="right" width="140"><template #default="s"><UiButton link type="primary" :disabled="busy" @click="perform(()=>read(s.row.noticeId),s.row.noticeId)">查看</UiButton><UiButton v-if="ownLevel(s.row)&&s.row.canEdit&&can('UPDATE')" link :disabled="busy" @click="edit(s.row.noticeId)">修改</UiButton></template></el-table-column></el-table><el-pagination v-model:current-page="page" :disabled="busy" :total="total" :page-size="tablePageSize" layout="total,prev,pager,next" @current-change="perform(load)"/></UiCard>
+  <UiCard shadow="never" v-loading="busy"><RemoteSortedTable :data="rows" empty-text="暂无可见通知" @sort-change="if (!busy) { sort.setSort($event); page=1; perform(() => load(true)) }"><SortableTableColumn prop="title" label="标题" min-width="220"/><SortableTableColumn prop="publisherLevel" :sort-value="row => levelLabel(row as NoticeSummary)" label="发布级别" width="100"><template #default="s">{{levelLabel(s.row as NoticeSummary)}}</template></SortableTableColumn><SortableTableColumn prop="publisherUnitName" label="发布单位" min-width="180"/><SortableTableColumn prop="publishedAt" label="发布时间（北京时间）" min-width="190"><template #default="s">{{formatBeijingTime(s.row.publishedAt)}}</template></SortableTableColumn><SortableTableColumn prop="updatedAt" label="修改时间" min-width="190"><template #default="s">{{formatBeijingTime(s.row.updatedAt)}}</template></SortableTableColumn><el-table-column label="操作" fixed="right" width="140"><template #default="s"><UiButton link type="primary" :disabled="busy" @click="perform(()=>read(s.row.noticeId),s.row.noticeId)">查看</UiButton><UiButton v-if="ownLevel(s.row)&&s.row.canEdit&&can('UPDATE')" link :disabled="busy" @click="edit(s.row.noticeId)">修改</UiButton></template></el-table-column></RemoteSortedTable><el-pagination :current-page="page" :disabled="busy" :total="total" :page-size="tablePageSize" layout="total,prev,pager,next" @update:current-page="page=$event; perform(() => load(true))"/></UiCard>
   <el-drawer v-model="visible" title="通知详情" size="min(800px,96vw)" :close-on-click-modal="!busy" :close-on-press-escape="!busy" :show-close="!busy"><template v-if="detail"><h2>{{detail.title}}</h2><p>{{levelLabel(detail)}} · {{detail.publisherUnitName}} · {{formatBeijingTime(detail.publishedAt)}}</p><p v-if="detail.updatedAt">修改于 {{formatBeijingTime(detail.updatedAt)}}</p><div class="notice-content">{{detail.content}}</div><div v-if="ownLevel(detail)" class="form-actions"><UiButton v-if="detail.canEdit && can('UPDATE')" :disabled="busy" @click="edit(detail.noticeId)">修改通知</UiButton><UiButton v-if="detail.canDelete && can('DELETE')" type="danger" :disabled="busy" @click="remove">删除通知</UiButton></div></template></el-drawer>
   <el-dialog v-model="editor" :title="editId?'修改通知':'发布通知'" width="min(700px,96vw)" :close-on-click-modal="!busy" :close-on-press-escape="!busy" :show-close="!busy"><el-form label-position="top" :disabled="busy"><el-form-item label="通知标题" required :error="errors.title"><el-input v-model="form.title" placeholder="标题必填，最多50字"/><span class="muted">{{codePointLength(form.title.trim())}} / 50 字</span></el-form-item><el-form-item label="通知正文" required :error="errors.content"><el-input v-model="form.content" type="textarea" :rows="10" placeholder="正文必填，最多2000字，支持换行"/><span class="muted">{{codePointLength(form.content.trim())}} / 2000 字</span></el-form-item></el-form><p>按字符计数，首尾空白不计入；正文以纯文本展示。</p><template #footer><UiButton :disabled="busy" @click="editor=false">取消</UiButton><UiButton type="primary" :loading="busy" @click="save">{{editId?'保存修改':'确认发布'}}</UiButton></template></el-dialog>
 </section>

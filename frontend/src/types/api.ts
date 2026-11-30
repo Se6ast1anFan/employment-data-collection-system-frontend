@@ -50,17 +50,6 @@ export interface RegionItem {
   level: number
 }
 
-export interface PageAction {
-  label: string
-  week: number
-}
-
-export interface PlaceholderPageConfig {
-  title: string
-  description: string
-  actions: PageAction[]
-}
-
 export interface MenuItemConfig {
   label: string
   path: string
