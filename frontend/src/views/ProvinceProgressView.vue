@@ -3,7 +3,7 @@ import UiButton from '@/ui/UiButton.vue'
 import UiCard from '@/ui/UiCard.vue'
 import UiMessage from '@/ui/UiMessage.vue'
 import UiTag from '@/ui/UiTag.vue'
-import { provinceTablePageSize } from '@/config/pagination'
+import { tablePageSize } from '@/config/pagination'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -34,7 +34,7 @@ const error = ref('')
 async function query(reset = true) {
   if (busy.value || !periodCode.value) return
   const q: ProgressQuery = reset
-    ? { periodCode: periodCode.value, cityCode: cityCode.value, filingStatus: filingStatus.value, reportStatus: reportStatus.value, page: 0, size: provinceTablePageSize }
+    ? { periodCode: periodCode.value, cityCode: cityCode.value, filingStatus: filingStatus.value, reportStatus: reportStatus.value, page: 0, size: tablePageSize }
     : { ...applied.value!, page: page.value - 1 }
   busy.value = true
   error.value = ''
@@ -108,7 +108,7 @@ onMounted(async () => {
           </template></SortableTableColumn>
           <SortableTableColumn prop="lastSubmittedAt" label="最近提交（北京时间）" min-width="190"><template #default="{ row }">{{ formatBeijingTime(row.lastSubmittedAt) }}</template></SortableTableColumn>
         </el-table>
-        <el-pagination v-model:current-page="page" :total="result.total" :page-size="provinceTablePageSize" :disabled="busy" layout="total,prev,pager,next" @current-change="query(false)" />
+        <el-pagination v-model:current-page="page" :total="result.total" :page-size="tablePageSize" :disabled="busy" layout="total,prev,pager,next" @current-change="query(false)" />
       </template>
       <el-empty v-else-if="!busy && !error" description="暂无可选调查期" />
     </UiCard>

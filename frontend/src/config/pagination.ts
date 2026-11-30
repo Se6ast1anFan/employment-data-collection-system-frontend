@@ -1,2 +1,2 @@
-export const provinceTablePageSize = 10
+export const tablePageSize = 10
 export const localTableSortKey = Symbol('localTableSort')

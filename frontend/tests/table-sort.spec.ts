@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
 import { expect, it, vi } from 'vitest'
-import { computed, defineComponent } from 'vue'
+import { computed, defineComponent, ref } from 'vue'
 import LocalPagedTable from '@/components/LocalPagedTable.vue'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 
@@ -77,6 +77,41 @@ it('本地表格每页最多十行，翻页及余量变化后仍按全表排序'
     expect(ids()).toEqual([11, 12, 13])
     await clickHeader()
     expect(ids()).toEqual([13, 12, 11, 10, 9, 8, 7, 6, 5, 4])
+  } finally {
+    view.unmount()
+  }
+})
+
+it('表格跨页保留勾选，重新读取时可清空全部勾选', async () => {
+  const view = mount(defineComponent({
+    components: { LocalPagedTable },
+    setup() {
+      const table = ref<{ clearSelection: () => void }>()
+      const selected = ref<{ id: number }[]>([])
+      const rows = Array.from({ length: 12 }, (_, index) => ({ id: index + 1 }))
+      return { table, rows, selected }
+    },
+    template: `<LocalPagedTable ref="table" :data="rows" row-key="id" @selection-change="selected = $event">
+      <el-table-column type="selection" reserve-selection />
+      <el-table-column prop="id" label="编号" />
+    </LocalPagedTable>
+    <output>{{ selected.map(row => row.id).join(',') }}</output>
+    <button class="clear-selection" @click="table.clearSelection()">清空</button>`,
+  }), { global: { plugins: [ElementPlus] } })
+
+  const firstCheckbox = () => view.get<HTMLInputElement>('.el-table__body tbody tr input[type="checkbox"]')
+  try {
+    await vi.waitFor(() => expect(view.findAll('.el-table__body input[type="checkbox"]')).toHaveLength(10))
+    await firstCheckbox().setValue(true)
+    await view.get('.btn-next').trigger('click')
+    expect(view.findAll('.el-table__body input[type="checkbox"]')).toHaveLength(2)
+    await firstCheckbox().setValue(true)
+    expect(view.get('output').text()).toBe('1,11')
+    await view.get('.btn-prev').trigger('click')
+    expect(firstCheckbox().element.checked).toBe(true)
+    await view.get('.clear-selection').trigger('click')
+    expect(view.get('output').text()).toBe('')
+    expect(firstCheckbox().element.checked).toBe(false)
   } finally {
     view.unmount()
   }

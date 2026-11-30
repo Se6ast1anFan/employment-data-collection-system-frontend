@@ -4,7 +4,7 @@ import UiCard from '@/ui/UiCard.vue'
 import UiMessage from '@/ui/UiMessage.vue'
 import UiTag from '@/ui/UiTag.vue'
 import LocalPagedTable from '@/components/LocalPagedTable.vue'
-import { provinceTablePageSize } from '@/config/pagination'
+import { tablePageSize } from '@/config/pagination'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -116,9 +116,9 @@ async function loadHistory(number = page.value) {
   historyBusy.value = true
   historyError.value = ''
   try {
-    const { data } = await (await getNationalV2()).list({ ...applied, page: number - 1, size: provinceTablePageSize }, token())
+    const { data } = await (await getNationalV2()).list({ ...applied, page: number - 1, size: tablePageSize }, token())
     if (id !== historyRequest || disposed) return
-    const last = Math.max(1, Math.ceil(data.total / provinceTablePageSize))
+    const last = Math.max(1, Math.ceil(data.total / tablePageSize))
     if (number > last) { await loadHistory(last); return }
     batchList.value = data.items
     page.value = data.page + 1
@@ -343,7 +343,7 @@ onBeforeUnmount(() => { disposed = true; stopPoll() })
         <SortableTableColumn prop="createdAt" label="冻结时间（北京时间）" min-width="177"><template #default="{ row }">{{ formatBeijingTime(row.createdAt) }}</template></SortableTableColumn>
         <el-table-column label="操作" width="105" fixed="right"><template #default="{ row }"><UiButton link type="primary" @click="openBatch(row.batchId)">查看批次</UiButton></template></el-table-column>
       </el-table>
-      <el-pagination :current-page="page" :total="total" :page-size="provinceTablePageSize" :disabled="historyBusy" layout="total,prev,pager,next" @current-change="loadHistory" />
+      <el-pagination :current-page="page" :total="total" :page-size="tablePageSize" :disabled="historyBusy" layout="total,prev,pager,next" @current-change="loadHistory" />
     </UiCard>
 
     <el-dialog v-model="confirming" :title="action ? actionLabels[action] : ''" width="min(560px,94vw)" :close-on-click-modal="!acting" :close-on-press-escape="!acting" :show-close="!acting">

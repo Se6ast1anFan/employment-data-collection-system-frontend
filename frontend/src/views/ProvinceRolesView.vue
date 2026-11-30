@@ -3,7 +3,7 @@ import UiButton from '@/ui/UiButton.vue'
 import UiCard from '@/ui/UiCard.vue'
 import UiMessage from '@/ui/UiMessage.vue'
 import UiTag from '@/ui/UiTag.vue'
-import { provinceTablePageSize } from '@/config/pagination'
+import { tablePageSize } from '@/config/pagination'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { roleNames } from '@/config/navigation'
@@ -22,7 +22,7 @@ const rows = ref<AdminRole[]>([])
 const catalog = ref<Permission[]>([])
 const page = ref(1)
 const total = ref(0)
-const size = provinceTablePageSize
+const size = tablePageSize
 const busy = ref(false)
 const error = ref('')
 const notice = ref('')

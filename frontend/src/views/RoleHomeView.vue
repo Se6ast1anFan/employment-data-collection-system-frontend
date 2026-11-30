@@ -149,12 +149,12 @@ onMounted(async () => {
         </div>
         </template>
       </section>
-      <section v-if="city" class="overview-panel overview-panel--green">
+      <section v-if="city" class="overview-panel overview-panel--wide overview-panel--green">
         <h2><i class="pi pi-chart-line" aria-hidden="true" />本市填报进度</h2>
         <CoverageMeter v-if="selected" :counts="city" />
         <p v-else class="muted">暂无调查期</p>
       </section>
-      <section v-if="city" class="overview-panel overview-panel--purple">
+      <section v-if="city" class="overview-panel overview-panel--wide overview-panel--purple">
         <h2><i class="pi pi-list-check" aria-hidden="true" />辖区审核队列</h2>
         <dl class="overview-counters">
           <div v-for="(label, key) in cityCards" :key="key">

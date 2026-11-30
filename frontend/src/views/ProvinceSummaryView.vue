@@ -3,7 +3,8 @@ import UiButton from '@/ui/UiButton.vue'
 import UiCard from '@/ui/UiCard.vue'
 import UiMessage from '@/ui/UiMessage.vue'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
-import { nextTick, onActivated, onMounted, ref } from 'vue'
+import SummaryCityToolbar from '@/components/SummaryCityToolbar.vue'
+import { computed, nextTick, onActivated, onMounted, ref } from 'vue'
 import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import { managementProvider as api, saveDownload, type DataFilter } from '@/services/management'
 import { apiMode } from '@/services/auth'
@@ -35,6 +36,8 @@ const busy = ref(false)
 const error = ref('')
 const applied = ref<DataFilter | null>(null)
 const reportCity = ref('')
+const enterpriseCity = ref('')
+const cities = computed(() => summary.value?.cities.filter(city => city.cityRegionCode) ?? [])
 const reportHeading = ref<HTMLElement>()
 const traceId = ref('')
 const pageSize = 5
@@ -51,7 +54,7 @@ const sourceLabels = {
   SNAPSHOT_VERSION: '提交时备案版本', CURRENT_FALLBACK: '当前备案回退（非历史冻结值）', UNAVAILABLE: '备案不可用',
 }
 
-function reportFilter(query: DataFilter, city: string, level?: number): DataFilter {
+function cityFilter(query: DataFilter, city: string, level?: number): DataFilter {
   return city && level !== 3 ? { ...query, regionCode: city } : query
 }
 
@@ -73,21 +76,24 @@ async function load(restore = false, initialCity = '') {
     const token = auth.token!
     const { data: nextSummary } = await api.summary(q, token)
     const city = restore ? reportCity.value : initialCity
-    const reportQuery = reportFilter(q, city, level)
+    const infoCity = restore ? enterpriseCity.value : ''
+    const reportQuery = cityFilter(q, city, level)
+    const infoQuery = cityFilter(q, infoCity, level)
     const reportPage = restore && city === reportCity.value ? page.value : 1
     const infoPage = restore ? enterprisePage.value : 1
     const [reportResult, infoResult] = await Promise.all([
       api.reports({ ...reportQuery, page: reportPage - 1, size: pageSize }, token),
-      api.enterprises({ ...q, page: infoPage - 1, size: pageSize }, token),
+      api.enterprises({ ...infoQuery, page: infoPage - 1, size: pageSize }, token),
     ])
     const lastReportPage = Math.max(1, Math.ceil(reportResult.data.total / pageSize))
     const lastInfoPage = Math.max(1, Math.ceil(infoResult.data.total / pageSize))
     const [finalReports, finalInfo] = await Promise.all([
       reportPage <= lastReportPage ? reportResult : api.reports({ ...reportQuery, page: lastReportPage - 1, size: pageSize }, token),
-      infoPage <= lastInfoPage ? infoResult : api.enterprises({ ...q, page: lastInfoPage - 1, size: pageSize }, token),
+      infoPage <= lastInfoPage ? infoResult : api.enterprises({ ...infoQuery, page: lastInfoPage - 1, size: pageSize }, token),
     ])
     summary.value = nextSummary
     reportCity.value = city
+    enterpriseCity.value = infoCity
     reports.value = finalReports.data.items
     total.value = finalReports.data.total
     enterprises.value = finalInfo.data.items
@@ -101,7 +107,7 @@ async function load(restore = false, initialCity = '') {
 
 async function loadReports(city: string, requestedPage = 1) {
   if (!applied.value) return
-  const q = reportFilter(applied.value, city, appliedRegionLevel.value)
+  const q = cityFilter(applied.value, city, appliedRegionLevel.value)
   await run(async () => {
     const { data } = await api.reports({ ...q, page: requestedPage - 1, size: pageSize }, auth.token!)
     reports.value = data.items
@@ -124,20 +130,22 @@ async function focusReportHeading() {
   reportHeading.value?.scrollIntoView({ block: 'start' })
 }
 
-async function changeEnterprisePage(requestedPage: number) {
+async function loadEnterprises(city: string, requestedPage = 1) {
   if (!applied.value) return
-  const q = applied.value
+  const q = cityFilter(applied.value, city, appliedRegionLevel.value)
   await run(async () => {
     const { data } = await api.enterprises({ ...q, page: requestedPage - 1, size: pageSize }, auth.token!)
     enterprises.value = data.items
     enterpriseTotal.value = data.total
     enterprisePage.value = data.page + 1
+    enterpriseCity.value = city
   })
 }
 
 async function exportFile(kind: 'reports' | 'enterprise-info') {
   if (!applied.value) return
-  const q = kind === 'reports' ? reportFilter(applied.value, reportCity.value, appliedRegionLevel.value) : applied.value
+  const city = kind === 'reports' ? reportCity.value : enterpriseCity.value
+  const q = cityFilter(applied.value, city, appliedRegionLevel.value)
   await run(async () => saveDownload(await api.export(kind, q, auth.token!)))
 }
 
@@ -207,19 +215,9 @@ onMounted(async () => {
 
         <h2 ref="reportHeading" tabindex="-1">有效企业报表</h2>
         <p v-if="summary.demoOnly" class="muted">图表演示报表，仅供查看与导出。</p>
-        <el-form inline :disabled="busy">
-          <el-form-item label="所属城市">
-            <el-select :model-value="reportCity" :empty-values="[null, undefined]" aria-label="有效企业报表所属城市"
-              style="width:260px" @change="loadReports($event)">
-              <el-option label="全部城市" value="" />
-              <el-option v-if="reportCity && !summary.cities.some(item => item.cityRegionCode === reportCity)"
-                label="链接指定的城市" :value="reportCity" />
-              <el-option v-for="city in summary.cities.filter(item => item.cityRegionCode)" :key="city.cityOrgId"
-                :label="city.cityName" :value="city.cityRegionCode" />
-            </el-select>
-          </el-form-item>
+        <SummaryCityToolbar :city-code="reportCity" :cities="cities" label="有效企业报表所属城市" :disabled="busy" @change="loadReports">
           <UiButton v-if="auth.can('PROVINCE.DATA.EXPORT')" :disabled="busy" @click="exportFile('reports')">导出全部匹配报表 Excel</UiButton>
-        </el-form>
+        </SummaryCityToolbar>
         <el-table :data="reports" empty-text="暂无符合条件的报表">
           <SortableTableColumn prop="reportId" label="报表ID" />
           <SortableTableColumn prop="submissionVersion" label="提交版本" />
@@ -254,14 +252,16 @@ onMounted(async () => {
 
         <h2>报送期企业信息</h2>
         <p>用于核对每份有效报表提交时的企业备案资料，包括所属行业、企业性质和联系方式。缺少历史备案版本时，列表会标明资料来源。</p>
-        <UiButton v-if="auth.can('PROVINCE.DATA.EXPORT')" :disabled="busy" @click="exportFile('enterprise-info')">导出全部匹配企业信息 Excel</UiButton>
+        <SummaryCityToolbar :city-code="enterpriseCity" :cities="cities" label="报送期企业信息所属城市" :disabled="busy" @change="loadEnterprises">
+          <UiButton v-if="auth.can('PROVINCE.DATA.EXPORT')" :disabled="busy" @click="exportFile('enterprise-info')">导出全部匹配企业信息 Excel</UiButton>
+        </SummaryCityToolbar>
         <el-table :data="enterprises" empty-text="暂无符合条件的企业信息">
           <SortableTableColumn :prop="field" :sort-labels="field === 'filingSource' ? sourceLabels : undefined" v-for="(label, field) in enterpriseColumns" :key="field" :label="label" min-width="150">
             <template #default="{ row }">{{ field === 'filingSource' ? sourceLabels[row.filingSource as keyof typeof sourceLabels] : row[field] ?? '—' }}</template>
           </SortableTableColumn>
         </el-table>
         <el-pagination :current-page="enterprisePage" :disabled="busy" :total="enterpriseTotal" :page-size="pageSize" layout="total,prev,pager,next"
-          @update:current-page="changeEnterprisePage" />
+          @update:current-page="loadEnterprises(enterpriseCity, $event)" />
       </template>
       <el-empty v-else description="请选择调查期并查询" />
     </UiCard>

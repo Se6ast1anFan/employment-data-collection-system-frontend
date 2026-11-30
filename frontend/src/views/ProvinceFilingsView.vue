@@ -4,7 +4,7 @@ import UiCard from '@/ui/UiCard.vue'
 import UiMessage from '@/ui/UiMessage.vue'
 import UiTag from '@/ui/UiTag.vue'
 import LocalPagedTable from '@/components/LocalPagedTable.vue'
-import { provinceTablePageSize } from '@/config/pagination'
+import { tablePageSize } from '@/config/pagination'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -38,7 +38,7 @@ const returnError = ref('')
 let detailRequest = 0
 const filters = reactive({
   status: (route.query.tab === 'approved' ? 'APPROVED' : 'PENDING') as 'PENDING' | 'APPROVED', regionCode: null as string | null,
-  periodCode: null as string | null, page: 0, size: provinceTablePageSize,
+  periodCode: null as string | null, page: 0, size: tablePageSize,
 })
 const currentPage = computed({
   get: () => filters.page + 1,

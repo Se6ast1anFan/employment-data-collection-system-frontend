@@ -109,7 +109,7 @@ it.each([
   }
 })
 
-it('图表城市链接带入同一期次和城市，两张表独立分页且每页五条', async () => {
+it('图表城市链接带入同一期次和城市，两张表独立筛选且每页五条', async () => {
   const { router, global } = await setup('/province/analysis')
   const scrollIntoView = vi.fn()
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { value: scrollIntoView, configurable: true })
@@ -136,6 +136,18 @@ it('图表城市链接带入同一期次和城市，两张表独立分页且每�
     expect(rows(2)).toHaveLength(5)
     await view.findAll('.el-pagination')[1]!.get('.btn-next').trigger('click')
     await vi.waitFor(() => expect(rows(2)).toHaveLength(1))
+
+    const enterpriseSelector = view.get<HTMLSelectElement>('select[aria-label="报送期企业信息所属城市"]')
+    expect(enterpriseSelector.element.value).toBe('')
+    await enterpriseSelector.setValue('CHART_C2')
+    await vi.waitFor(() => expect(rows(2)).toHaveLength(2))
+    expect(table(2).text()).toContain('松岭制造（演示）')
+    expect(table(2).text()).not.toContain('云峰设备（演示）')
+    expect(selector.element.value).toBe('')
+    expect(rows(1)).toHaveLength(1)
+
+    await enterpriseSelector.setValue('')
+    await vi.waitFor(() => expect(rows(2)).toHaveLength(5))
   } finally {
     view.unmount()
     Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
