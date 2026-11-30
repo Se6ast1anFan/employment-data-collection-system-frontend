@@ -48,7 +48,7 @@ async function run(create: boolean) {
 </script>
 
 <template>
-  <el-dialog v-model="open" title="创建全年调查期" width="min(920px, 96vw)" :close-on-click-modal="!busy" :close-on-press-escape="!busy" :show-close="!busy">
+  <el-dialog v-model="open" title="创建全年调查期" width="min(920px, 96vw)" top="5vh" :close-on-click-modal="!busy" :close-on-press-escape="!busy" :show-close="!busy">
     <p class="muted">按北京时间生成 12 个月度调查期。统计范围和填报窗口均为前含后不含。</p>
     <el-form inline @submit.prevent="run(false)">
       <el-form-item label="年份"><el-input-number v-model="year" :min="2000" :max="2100" :precision="0" :controls="false" :disabled="busy" placeholder="例如 2027" /></el-form-item>
@@ -58,7 +58,7 @@ async function run(create: boolean) {
     <UiMessage v-if="result" :title="`${result.year} 年处理完成，创建 ${result.created.length} 期，已存在 ${result.existing.length} 期。`" type="success" :closable="false" show-icon />
     <template v-if="preview">
       <p v-if="!result">将创建 {{ preview.createdCount }} 期，已存在 {{ preview.existingCount }} 期，冲突 {{ conflicts.length || preview.conflictCount }} 期。</p>
-      <el-table :data="rows" row-key="periodCode" max-height="440">
+      <el-table :data="rows" row-key="periodCode" size="small">
         <SortableTableColumn prop="periodLabel" label="月度调查期" min-width="155" />
         <SortableTableColumn prop="startAt" label="统计范围（北京时间）" min-width="210"><template #default="{ row }">{{ formatBeijingTime(row.startAt) }} 至 {{ formatBeijingTime(row.endExclusiveAt) }}</template></SortableTableColumn>
         <SortableTableColumn prop="openAt" label="填报窗口（北京时间）" min-width="210"><template #default="{ row }">{{ formatBeijingTime(row.openAt) }} 至 {{ formatBeijingTime(row.closeAt) }}</template></SortableTableColumn>

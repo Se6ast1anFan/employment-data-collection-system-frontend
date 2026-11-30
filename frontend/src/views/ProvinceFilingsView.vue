@@ -3,6 +3,8 @@ import UiButton from '@/ui/UiButton.vue'
 import UiCard from '@/ui/UiCard.vue'
 import UiMessage from '@/ui/UiMessage.vue'
 import UiTag from '@/ui/UiTag.vue'
+import LocalPagedTable from '@/components/LocalPagedTable.vue'
+import { provinceTablePageSize } from '@/config/pagination'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -36,7 +38,7 @@ const returnError = ref('')
 let detailRequest = 0
 const filters = reactive({
   status: (route.query.tab === 'approved' ? 'APPROVED' : 'PENDING') as 'PENDING' | 'APPROVED', regionCode: null as string | null,
-  periodCode: null as string | null, page: 0, size: 20,
+  periodCode: null as string | null, page: 0, size: provinceTablePageSize,
 })
 const currentPage = computed({
   get: () => filters.page + 1,
@@ -241,13 +243,13 @@ onMounted(() => { void Promise.all([load(), loadPeriods()]) })
         </el-descriptions>
         <ProfileSnapshot v-if="detail" :profile="detail.profile" :region="detail.region" :labels="detail.profileLabels" />
         <h3 v-if="detail">审核历史</h3>
-        <el-table v-if="detail" :data="detail.history" size="small">
+        <LocalPagedTable v-if="detail" :data="detail.history" size="small">
           <SortableTableColumn prop="version" label="版本" width="70" />
           <SortableTableColumn prop="result" :sort-labels="filingResultLabels" label="结果" width="100"><template #default="scope">{{ filingResultLabels[scope.row.result as keyof typeof filingResultLabels] }}</template></SortableTableColumn>
           <SortableTableColumn prop="submittedAt" label="提交时间"><template #default="scope">{{ formatBeijingTime(scope.row.submittedAt) }}</template></SortableTableColumn>
           <SortableTableColumn prop="reason" label="退回理由" show-overflow-tooltip />
           <el-table-column label="操作" width="90"><template #default="scope"><UiButton link type="primary" @click="showVersion(scope.row.version)">快照</UiButton></template></el-table-column>
-        </el-table>
+        </LocalPagedTable>
         <div v-if="detail?.status === 'PENDING'" class="form-actions"><UiButton v-if="auth.can('PROVINCE.FILING.RETURN')" type="danger" plain :loading="reviewing" @click="openReturn">退回</UiButton><UiButton v-if="auth.can('PROVINCE.FILING.APPROVE')" type="primary" :loading="reviewing" @click="approve">通过</UiButton></div>
       </div>
     </el-drawer>

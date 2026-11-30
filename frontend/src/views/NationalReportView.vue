@@ -3,6 +3,8 @@ import UiButton from '@/ui/UiButton.vue'
 import UiCard from '@/ui/UiCard.vue'
 import UiMessage from '@/ui/UiMessage.vue'
 import UiTag from '@/ui/UiTag.vue'
+import LocalPagedTable from '@/components/LocalPagedTable.vue'
+import { provinceTablePageSize } from '@/config/pagination'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -114,9 +116,9 @@ async function loadHistory(number = page.value) {
   historyBusy.value = true
   historyError.value = ''
   try {
-    const { data } = await (await getNationalV2()).list({ ...applied, page: number - 1, size: 20 }, token())
+    const { data } = await (await getNationalV2()).list({ ...applied, page: number - 1, size: provinceTablePageSize }, token())
     if (id !== historyRequest || disposed) return
-    const last = Math.max(1, Math.ceil(data.total / 20))
+    const last = Math.max(1, Math.ceil(data.total / provinceTablePageSize))
     if (number > last) { await loadHistory(last); return }
     batchList.value = data.items
     page.value = data.page + 1
@@ -273,29 +275,29 @@ onBeforeUnmount(() => { disposed = true; stopPoll() })
         <p class="muted">代填使用企业最近一次真实且省审通过的有效月度报表。建档和调查人数均复制该来源的调查人数。</p>
         <el-collapse>
           <el-collapse-item :title="`缺报待补 · 尚未覆盖 ${readiness.counts.missingCount} 家`" name="uncovered">
-            <el-table :data="[...readiness.fillable, ...readiness.noRealSource]" empty-text="暂无可列出的缺报企业">
+            <LocalPagedTable :data="[...readiness.fillable, ...readiness.noRealSource]" empty-text="暂无可列出的缺报企业">
               <SortableTableColumn prop="enterpriseName" label="企业" min-width="160" />
               <SortableTableColumn prop="regionCode" label="行政区划" min-width="105" />
               <SortableTableColumn prop="source" :sort-value="row => row.source ? '可代填' : '无历史来源，阻止上报'" label="处理方式" min-width="150"><template #default="{ row }">{{ row.source ? '可代填' : '无历史来源，阻止上报' }}</template></SortableTableColumn>
-            </el-table>
+            </LocalPagedTable>
             <p v-if="awaitingReview" class="muted">另有待审或退回 {{ awaitingReview }} 家，请在原审核页面处理。</p>
           </el-collapse-item>
         </el-collapse>
         <h3>可代填 · {{ readiness.fillable.length }} 家</h3>
-        <el-table :data="readiness.fillable" empty-text="暂无可代填企业">
+        <LocalPagedTable :data="readiness.fillable" empty-text="暂无可代填企业">
           <SortableTableColumn prop="enterpriseName" label="企业" min-width="160" />
           <SortableTableColumn prop="regionCode" label="行政区划" min-width="105" />
           <SortableTableColumn prop="source.sourcePeriodCode" label="来源期次" min-width="130" />
           <SortableTableColumn prop="source.sourceReportId" label="来源报表" min-width="135"><template #default="{ row }"><router-link :to="reportLink(row.source.sourceReportId)">{{ row.source.sourceReportId }}</router-link><span class="muted"> · 版本 {{ row.source.sourceCurrentVersion }}</span></template></SortableTableColumn>
           <SortableTableColumn prop="source.periodEmploymentCount" label="复制人数" align="right" min-width="100" />
-        </el-table>
+        </LocalPagedTable>
         <h3>无历史来源 · {{ readiness.noRealSource.length }} 家</h3>
-        <el-table :data="readiness.noRealSource" empty-text="暂无缺少历史来源的企业">
+        <LocalPagedTable :data="readiness.noRealSource" empty-text="暂无缺少历史来源的企业">
           <SortableTableColumn prop="enterpriseName" label="企业" min-width="160" />
           <SortableTableColumn prop="enterpriseOrgId" label="企业编号" min-width="115" />
           <SortableTableColumn prop="regionCode" label="行政区划" min-width="105" />
           <SortableTableColumn prop="blockedReason" :sort-value="() => '没有可用历史真实报表'" label="阻止原因" min-width="195"><template #default>没有可用历史真实报表</template></SortableTableColumn>
-        </el-table>
+        </LocalPagedTable>
         <div class="form-actions">
           <UiButton v-if="can('PROXY_DELETE')" :disabled="acting || !readiness.proxyItems.length" @click="action = 'revoke'">撤销未冻结代填</UiButton>
           <UiButton v-if="can('PROXY_CREATE')" type="primary" :disabled="acting || !canGenerate" @click="action = 'generate'">{{ readiness.proxyItems.length ? '重新生成代填' : '生成代填' }}</UiButton>
@@ -305,7 +307,7 @@ onBeforeUnmount(() => { disposed = true; stopPoll() })
         <template #header><h2>全省汇总与逐企业 XML 摘要</h2></template>
         <p>当前预览 {{ readiness.previewSummary.enterpriseCount }} 家（真实 {{ readiness.previewSummary.realCount }}，代填 {{ readiness.previewSummary.proxyCount }}）。</p>
         <p>建档 {{ readiness.previewSummary.baselineEmploymentTotal }} 人，调查 {{ readiness.previewSummary.periodEmploymentTotal }} 人，净变化 {{ readiness.previewSummary.netChange }} 人。</p>
-        <el-table :data="[...readiness.realEnterprises, ...readiness.proxyItems]" row-key="enterpriseOrgId" empty-text="暂无可纳入预览的企业">
+        <LocalPagedTable :data="[...readiness.realEnterprises, ...readiness.proxyItems]" row-key="enterpriseOrgId" empty-text="暂无可纳入预览的企业">
           <SortableTableColumn prop="enterpriseName" label="企业" min-width="160" />
           <SortableTableColumn prop="reportId" :sort-value="row => row.reportId ? '真实填报' : '代填'" label="填报类型" width="150"><template #default="{ row }"><UiTag :type="row.reportId ? 'success' : 'warning'">{{ row.reportId ? '真实填报 REAL' : '代填 PROXY' }}</UiTag></template></SortableTableColumn>
           <SortableTableColumn prop="regionCode" label="行政区划" min-width="100" />
@@ -316,7 +318,7 @@ onBeforeUnmount(() => { disposed = true; stopPoll() })
           <SortableTableColumn prop="baselineEmploymentCount" label="建档" width="82" align="right" />
           <SortableTableColumn prop="periodEmploymentCount" label="调查" width="82" align="right" />
           <SortableTableColumn prop="netChange" label="净变化" width="85" align="right" />
-        </el-table>
+        </LocalPagedTable>
         <div class="form-actions"><UiButton v-if="can('BATCH_CREATE')" type="primary" :disabled="acting || !readiness.canSubmit" @click="action = 'freeze'">确认冻结并排队</UiButton></div>
       </UiCard>
     </template>
@@ -341,7 +343,7 @@ onBeforeUnmount(() => { disposed = true; stopPoll() })
         <SortableTableColumn prop="createdAt" label="冻结时间（北京时间）" min-width="177"><template #default="{ row }">{{ formatBeijingTime(row.createdAt) }}</template></SortableTableColumn>
         <el-table-column label="操作" width="105" fixed="right"><template #default="{ row }"><UiButton link type="primary" @click="openBatch(row.batchId)">查看批次</UiButton></template></el-table-column>
       </el-table>
-      <el-pagination :current-page="page" :total="total" :page-size="20" :disabled="historyBusy" layout="total,prev,pager,next" @current-change="loadHistory" />
+      <el-pagination :current-page="page" :total="total" :page-size="provinceTablePageSize" :disabled="historyBusy" layout="total,prev,pager,next" @current-change="loadHistory" />
     </UiCard>
 
     <el-dialog v-model="confirming" :title="action ? actionLabels[action] : ''" width="min(560px,94vw)" :close-on-click-modal="!acting" :close-on-press-escape="!acting" :show-close="!acting">
@@ -381,12 +383,12 @@ onBeforeUnmount(() => { disposed = true; stopPoll() })
           </template>
           <p v-else class="muted">暂未收到模拟端回执。</p>
           <h3>发送尝试</h3>
-          <el-table :data="batch.attempts" empty-text="暂无发送尝试">
+          <LocalPagedTable :data="batch.attempts" empty-text="暂无发送尝试">
             <SortableTableColumn prop="attemptNo" label="序号" width="70" />
             <SortableTableColumn prop="startedAt" label="开始（北京时间）" min-width="163"><template #default="{ row }">{{ formatBeijingTime(row.startedAt) }}</template></SortableTableColumn>
             <SortableTableColumn prop="result" :sort-value="row => row.result === 'ACCEPTED' ? '处理完成' : row.result === 'FAILED' ? '失败' : '处理中'" label="结果" min-width="100"><template #default="{ row }">{{ row.result === 'ACCEPTED' ? '处理完成' : row.result === 'FAILED' ? '失败' : '处理中' }}</template></SortableTableColumn>
             <SortableTableColumn prop="errorSummary" label="错误说明" min-width="155" />
-          </el-table>
+          </LocalPagedTable>
           <h3>冻结报文</h3>
           <p class="hash">SHA-256 {{ batch.payloadSha256 }}</p>
           <details v-if="batch.payloadXml || batch.payload">

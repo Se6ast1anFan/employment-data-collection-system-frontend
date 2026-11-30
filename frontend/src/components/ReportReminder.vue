@@ -85,7 +85,7 @@ watch(() => props.initialPeriodCode, code => { if (code) show(code) }, { immedia
 
 <template>
     <UiButton :disabled="disabled" @click="show()">群发催报通知</UiButton>
-    <el-dialog v-model="open" title="群发催报通知" width="min(700px, 96vw)"
+    <el-dialog v-model="open" title="群发催报通知" width="min(700px, 96vw)" append-to-body
       :close-on-click-modal="!busy" :close-on-press-escape="!busy" :show-close="!busy" @close="emit('closed')">
       <el-form id="report-reminder-form" label-position="top" :disabled="busy" @submit.prevent="send">
         <el-form-item label="调查期" required>

@@ -1,6 +1,8 @@
 import { mount } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
 import { expect, it, vi } from 'vitest'
+import { computed, defineComponent } from 'vue'
+import LocalPagedTable from '@/components/LocalPagedTable.vue'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 
 it('按列名循环升降序，支持中文、负数、自然编号和带时区的时间', async () => {
@@ -45,4 +47,37 @@ it('按列名循环升降序，支持中文、负数、自然编号和带时区�
   expect(names()).toEqual(['昆明企业2', '昆明企业10', '保山企业3'])
   expect(view.findAll('th .table-sort-trigger')).toHaveLength(3)
   view.unmount()
+})
+
+it('本地表格每页最多十行，翻页及余量变化后仍按全表排序', async () => {
+  const view = mount(defineComponent({
+    components: { LocalPagedTable, SortableTableColumn },
+    props: { count: { type: Number, required: true } },
+    setup(props) {
+      const rows = computed(() => Array.from({ length: props.count }, (_, index) => ({ id: props.count - index })))
+      return { rows }
+    },
+    template: `<LocalPagedTable :data="rows" row-key="id">
+      <SortableTableColumn prop="id" label="编号" />
+    </LocalPagedTable>`,
+  }), { props: { count: 23 }, global: { plugins: [ElementPlus] } })
+
+  const ids = () => view.findAll('.el-table__body tbody tr').map(row => Number(row.text()))
+  const clickHeader = () => view.get('.table-sort-trigger').trigger('click')
+  try {
+    await vi.waitFor(() => expect(view.find('.table-sort-trigger').exists()).toBe(true))
+    expect(ids()).toEqual([23, 22, 21, 20, 19, 18, 17, 16, 15, 14])
+    await clickHeader()
+    expect(ids()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    await view.get('.btn-next').trigger('click')
+    expect(ids()).toEqual([11, 12, 13, 14, 15, 16, 17, 18, 19, 20])
+    await view.get('.btn-next').trigger('click')
+    expect(ids()).toEqual([21, 22, 23])
+    await view.setProps({ count: 13 })
+    expect(ids()).toEqual([11, 12, 13])
+    await clickHeader()
+    expect(ids()).toEqual([13, 12, 11, 10, 9, 8, 7, 6, 5, 4])
+  } finally {
+    view.unmount()
+  }
 })

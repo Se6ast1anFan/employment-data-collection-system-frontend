@@ -21,7 +21,7 @@ it('账号翻页等待响应期间保持总数和页码，第二页可返回第�
   await flushPromises()
   await wrapper.find('.btn-next').trigger('click')
   await flushPromises()
-  expect(mocks.accounts.mock.calls[1]![0].page).toBe(1)
+  expect(mocks.accounts.mock.calls[1]![0]).toMatchObject({ page: 1, size: 10 })
   expect(wrapper.find('.el-pager .is-active').text()).toBe('2')
   finish({ data: { items: [], total: 26 } })
   await flushPromises()

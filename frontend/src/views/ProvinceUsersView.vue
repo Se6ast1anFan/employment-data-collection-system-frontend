@@ -3,6 +3,7 @@ import UiButton from '@/ui/UiButton.vue'
 import UiCard from '@/ui/UiCard.vue'
 import UiMessage from '@/ui/UiMessage.vue'
 import UiTag from '@/ui/UiTag.vue'
+import { provinceTablePageSize } from '@/config/pagination'
 import SortableTableColumn from '@/components/SortableTableColumn.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -30,7 +31,7 @@ let applied: UserQuery = { roleCode: 'PROVINCE', orgId: auth.user!.orgId }
 const rows = ref<AdminUser[]>([])
 const page = ref(1)
 const total = ref(0)
-const size = 20
+const size = provinceTablePageSize
 const busy = ref(false)
 const error = ref('')
 const notice = ref('')

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ElTableColumn, type TableColumnCtx } from 'element-plus'
+import { inject } from 'vue'
+import { localTableSortKey } from '@/config/pagination'
 
 defineOptions({ inheritAttrs: false })
 
@@ -12,6 +14,7 @@ const props = defineProps<{
   sortValue?: (row: TableRow) => SortKey
   sortLabels?: Readonly<Record<string, string>>
 }>()
+const sortable = inject(localTableSortKey, false) ? 'custom' : true
 
 const collator = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' })
 const sortOrders: ('ascending' | 'descending')[] = ['ascending', 'descending']
@@ -59,7 +62,7 @@ function sortRows(left: TableRow, right: TableRow) {
 </script>
 
 <template>
-  <ElTableColumn v-bind="$attrs" :prop="prop" sortable :sort-orders="sortOrders" :sort-method="sortRows"
+  <ElTableColumn v-bind="$attrs" :prop="prop" :sortable="sortable" :sort-orders="sortOrders" :sort-method="sortRows"
     label-class-name="table-sort-heading">
     <template #header="{ column }">
       <button type="button" class="table-sort-trigger"
