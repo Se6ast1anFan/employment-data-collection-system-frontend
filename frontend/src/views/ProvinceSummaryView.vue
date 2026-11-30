@@ -228,7 +228,7 @@ onMounted(async () => {
         </SummaryCityToolbar>
         <RemoteSortedTable :data="reports" empty-text="暂无符合条件的报表" @sort-change="if (!busy) { reportSort.setSort($event); loadReports(reportCity, 1, true) }">
           <SortableTableColumn prop="reportId" label="报表ID" />
-          <SortableTableColumn prop="submissionVersion" label="提交版本" />
+          <SortableTableColumn prop="submissionVersion" label="提交版本" min-width="104" class-name="summary-nowrap" />
           <SortableTableColumn prop="orgId" label="企业ID" />
           <SortableTableColumn prop="enterpriseName" label="企业名称" min-width="160">
             <template #default="{ row }">
@@ -247,7 +247,7 @@ onMounted(async () => {
           <SortableTableColumn prop="netChange" :sort-value="row => row.effectiveForm.periodEmploymentCount - row.effectiveForm.baselineEmploymentCount" label="净变化">
             <template #default="{ row }">{{ row.effectiveForm.periodEmploymentCount - row.effectiveForm.baselineEmploymentCount }}</template>
           </SortableTableColumn>
-          <SortableTableColumn prop="correctionCount" label="修订次数" />
+          <SortableTableColumn prop="correctionCount" label="修订次数" min-width="104" class-name="summary-nowrap" />
           <SortableTableColumn prop="lastCorrectedAt" label="最近修订时间" min-width="180">
             <template #default="{ row }">{{ formatBeijingTime(row.lastCorrectedAt) }}</template>
           </SortableTableColumn>
@@ -281,6 +281,7 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+:deep(th.summary-nowrap .table-sort-trigger) { white-space: nowrap; }
 .summary-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin: 16px 0 20px; }
 .summary-metrics div {
   position: relative;
